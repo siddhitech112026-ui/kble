@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Next.js build & static export outputs
+.next/
+out/
+
+# TypeScript build cache & generated env types
+tsconfig.tsbuildinfo
+next-env.d.ts
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Environment variables
+.env
+.env*.local
+
+# Playwright test artifacts
+playwright-report/
+test-results/
+
+# OS & editor files
+.DS_Store
+Thumbs.db

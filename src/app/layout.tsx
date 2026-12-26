@@ -1,0 +1,24 @@
+import type { Metadata } from 'next';
+import React from 'react';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: 'Kalabhairaveshwara Enterprises | Multiple Services. One Trusted Destination.',
+  description:
+    'Kalabhairaveshwara Enterprises brings together Real Estate & Property, Registration & Documentation, Construction & Planning, Loans & Financial Assistance, Automobile & RTO Services, and Tours & Travels.',
+  robots: {
+    index: false,
+    follow: false,
+  },
+  icons: {
+    icon: '/brand/kbl-emblem.svg',
+  },
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}

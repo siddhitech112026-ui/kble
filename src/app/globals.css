@@ -1,0 +1,206 @@
+@import "tailwindcss";
+@import "./fonts.css";
+
+@theme {
+  --font-display: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-sans: "Lato", system-ui, -apple-system, sans-serif;
+  --font-editorial: "Cormorant Garamond", Georgia, serif;
+  --font-kannada: "Noto Sans Kannada", "Lato", system-ui, sans-serif;
+}
+
+:root {
+  --kbl-navy: #101827;
+  --kbl-navy-deep: #090f1a;
+  --kbl-navy-surface: #162135;
+  --kbl-crimson: #b51f32;
+  --kbl-crimson-hover: #961828;
+  --kbl-gold: #c5a059;
+  --kbl-gold-dark: #86672e;
+  --kbl-ivory: #faf8f3;
+  --kbl-stone: #e9e4da;
+  --kbl-white: #ffffff;
+  --kbl-slate: #475569;
+
+  --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-expressive: 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--kbl-ivory);
+  color: var(--kbl-navy);
+}
+
+body {
+  margin: 0;
+  background-color: var(--kbl-ivory);
+  color: var(--kbl-navy);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Fluid editorial display scale */
+.kbl-hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.625rem, 6.1vw, 6.25rem);
+  font-weight: 800;
+  line-height: 1.03;
+  letter-spacing: -0.03em;
+}
+
+@media (max-width: 374px) {
+  .kbl-hero-title {
+    font-size: 2.2rem;
+  }
+}
+
+.kbl-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.8vw, 3.65rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.kbl-editorial-accent {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* Kannada script preservation: never apply negative tracking or glyph splits */
+[lang="kn"] {
+  font-family: var(--font-kannada);
+}
+
+[lang="kn"] .kbl-hero-title,
+[lang="kn"] .kbl-h2,
+[lang="kn"] h1,
+[lang="kn"] h2,
+[lang="kn"] h3 {
+  font-family: var(--font-kannada);
+  letter-spacing: 0 !important;
+  line-height: 1.32;
+}
+
+[lang="kn"] .kbl-hero-title {
+  font-size: clamp(2.15rem, 4.5vw, 4.35rem);
+}
+
+[lang="kn"] .kbl-editorial-accent {
+  font-family: var(--font-kannada);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* SplitText mask wrapper */
+.kbl-split-line {
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+
+/* Peafowl-inspired animated underline */
+.kbl-underline-link {
+  position: relative;
+}
+
+.kbl-underline-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 2px;
+  width: 0;
+  background: linear-gradient(90deg, #c5a059, #e2c483);
+  transition: width var(--transition-normal);
+}
+
+.kbl-underline-link:hover::after,
+.kbl-underline-link:focus-visible::after,
+.kbl-underline-link[data-active="true"]::after {
+  width: 100%;
+}
+
+/* Rolling text microinteraction */
+.kbl-roll {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  height: 1.25em;
+  line-height: 1.25em;
+  vertical-align: middle;
+}
+
+.kbl-roll-track {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.kbl-roll-item {
+  display: block;
+  height: 1.25em;
+  line-height: 1.25em;
+  white-space: nowrap;
+}
+
+a:hover .kbl-roll-track,
+a:focus-visible .kbl-roll-track,
+button:hover .kbl-roll-track,
+button:focus-visible .kbl-roll-track {
+  transform: translateY(-50%);
+}
+
+/* Subtle hero scroll indicator pulse */
+@keyframes kblScrollDot {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.95;
+  }
+  50% {
+    transform: translateY(8px);
+    opacity: 0.35;
+  }
+}
+
+.kbl-scroll-dot {
+  animation: kblScrollDot 1.9s ease-in-out infinite;
+}
+
+/* Accessible focus rings */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--kbl-gold);
+  outline-offset: 3px;
+}
+
+/* Comprehensive reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .kbl-roll-track,
+  .kbl-underline-link::after,
+  .kbl-scroll-dot {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
