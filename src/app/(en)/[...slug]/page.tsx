@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import React from 'react';
 import { SERVICE_SLUG_ALIASES, SERVICE_SLUGS, resolveServiceSlug } from '@/config/business';
 import { getServiceBySlug } from '@/content/services';
-import { SiteShell } from '@/components/layout/SiteShell';
 import { RouteContent } from '@/components/pages/RouteContent';
 
 const BASE_ROUTES = [
@@ -65,10 +64,5 @@ export default async function DynamicEnglishPage({
   params: Promise<{ slug: string[] }>;
 }) {
   const { slug } = await params;
-  const isHome = slug.length === 1 && slug[0] === 'en';
-  return (
-    <SiteShell locale="en" isHome={isHome}>
-      <RouteContent locale="en" slug={slug} />
-    </SiteShell>
-  );
+  return <RouteContent locale="en" slug={slug} />;
 }

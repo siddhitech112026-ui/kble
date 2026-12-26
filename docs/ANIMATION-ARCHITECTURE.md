@@ -1,24 +1,19 @@
-# Animation & Motion Architecture
+# Regal Flow motion ownership
 
-## 1. Engine Separation Policy
-To avoid competing transforms or animation-engine conflicts on the same DOM elements:
-- **GSAP + `@gsap/react` (`ScrollTrigger`, `SplitText`)** handles timeline choreography, initial brand intro, page curtain wipe, hero line reveals, clip-path image masks, scroll-scrubbed editorial statements, and sticky desktop chapter triggers.
-- **Motion (`motion/react`)** handles stateful React UI transitions: `ServiceShowroom` active-tab `layoutId` underline, `ContactIsland` (Cult UI Dynamic Island pattern) shared-layout morphing, `Header` mega-menu and mobile drawer, and `FaqAccordion` expand/collapse.
-- **CSS Transitions** handle lightweight microinteractions: `AnimatedLink` gold underline expansion (`0.4s cubic-bezier(0.4, 0, 0.2, 1)`), `RollingText` dual-track hover shift (`0.36s cubic-bezier(0.16, 1, 0.3, 1)`), and focus-visible outlines.
+## Route and text
 
-## 2. Core Modules
-- `src/lib/motion/tokens.ts` — Centralized durations, GSAP easing strings, CSS cubic-bezier tuples, and Motion spring presets.
-- `src/components/motion/MotionProvider.tsx` — Registers GSAP plugins, tracks `prefers-reduced-motion`, exposes `navigate()` for coordinated curtain page transitions with safety fallback timers, and refreshes `ScrollTrigger` after `document.fonts.ready` and route updates.
-- `src/components/motion/BrandIntro.tsx` — Once-per-session (`sessionStorage`) SVG shield outline draw + KBL emblem + wordmark entrance on the homepage (~1.35s total) with a Skip button and reduced-motion bypass.
-- `src/components/motion/PageTransition.tsx` — Coordinated incoming page reveal synced with `MotionProvider`'s navy/gold curtain overlay; external links, modifier keys (`Cmd`/`Ctrl`/`Shift`/`Alt`), and back/forward browser history remain native and unblockable.
-- `src/components/motion/RevealText.tsx` — Masked `SplitText` (`lines` or `words`) for English headings; automatically falls back to unsplit block fade-slide when `locale === 'kn'` so Kannada ligatures never break.
-- `src/components/motion/RevealImage.tsx` — Directional `clip-path` wipe (`horizontal`, `vertical`, `center`) paired with subtle scale settle (`1.07 -> 1`) and hover crop zoom (`1.035`).
-- `src/components/motion/ScrollReveal.tsx` — ScrollTrigger once-only entrance for cards, audiences, and lists (`y`, `x`, `scale`, staggered children).
-- `src/components/motion/ParallaxImage.tsx` — Desktop-only (`>=900px`) scrubbed subtle vertical image parallax.
-- `src/components/motion/ScrollStatement.tsx` — Word-by-word ScrollTrigger scrub emphasis (`opacity: 0.28 -> 1`) for the editorial brand statement.
-- `src/components/motion/ScrollStory.tsx` — Desktop sticky visual stage (`top: 7rem`, `>=1024px`) paired with scrolling `Find · Prepare · Build · Move` chapters; stacks naturally on mobile/tablet without scroll hijacking.
-- `src/components/motion/RollingText.tsx` & `AnimatedLink.tsx` — Dual-track rolling label and gold underline links integrated with the route transition controller.
+Each language root owns one SiteShell. A language change loads its own static document. Within a root only main is keyed by the pathname. Normal Next links handle internal navigation. An ordinary anchor handles locale changes and keeps the query and fragment. No curtain, blocking introduction, navigation queue, SplitText markup or rolling labels remain. Main enters over 420ms. CSS handles photographic settling, hover on fine pointers and heading lift on supporting browsers.
 
-## 3. Lifecycle & Cleanup Guarantees
-- All GSAP animations run inside `useGSAP(..., { scope })` so React 19 Strict Mode double-invocations and component unmounts automatically revert `SplitText` wrappers and kill `ScrollTrigger` instances.
-- `ServiceShowroom` explicitly calls `gsap.killTweensOf(...)` before starting a new timeline so rapid tab switching never leaves stale transforms or clipped images.
+ScrollReveal is the remaining GSAP surface. Its scoped useGSAP context reverts on dependency changes. ScrollTrigger owns one-shot group transforms and the component kills its animation on teardown. Avoid applying other transforms to those targets. Story chapters use a frame-coalesced scroll measurement, initial position check and body resize observation. The effect removes both listeners, disconnects its observer and cancels its frame. A single active index drives the crossfade and circular progress.
+
+## Navigation
+
+Motion owns the desktop capsule positions, active highlight, expanding directory, mobile mask and stagger. The fixed header is a layout root. A 72px threshold consolidates the group until scrolling back through 28px. Open menus freeze the threshold state. Inline size containment keeps the preview from changing the navigation width. The row remains in the normal flow. A native dialog supplies modal isolation and focus restoration. The body lock follows the open attribute. FAQ and tab state use Motion separately.
+
+## Fluid Assist
+
+The earlier wait-mode child swap removed the trigger and emblem while changing the parent from content-sized capsule to panel. The replacement keeps both children and the navy surface mounted. ResizeObserver watches the intrinsic text and a panel sized independently of shell animation. The compact width accounts for emblem, text and controls. The bar height sets the compact radius. The expanded target adds the actual panel height with internal scrolling on short screens.
+
+Motion animates width, height and numeric radius directly. The spring uses stiffness 320, damping 33 and mass 0.8. The fixed parent anchors the lower right on desktop and the lower centre on phones. The additional content has a separate short opacity transition and becomes inert immediately on close. Reversals update the target directly. Escape restores trigger focus and outside interactions retain their own focus. No timer queue or projection scaling is involved.
+
+The motion preference subscription responds to changes after load. Reduced motion uses immediate geometry and disables CSS transitions. See the [browser suite](../tests/browser-verify.mjs) for continuity assertions and the [recording](review/fluid-assist.gif) for a cropped Chrome sequence.

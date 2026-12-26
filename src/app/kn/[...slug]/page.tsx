@@ -1,8 +1,8 @@
+import { SITE_CONTENT } from '@/content/site-content';
 import type { Metadata } from 'next';
 import React from 'react';
 import { SERVICE_SLUG_ALIASES, SERVICE_SLUGS, resolveServiceSlug } from '@/config/business';
 import { getServiceBySlug } from '@/content/services';
-import { SiteShell } from '@/components/layout/SiteShell';
 import { RouteContent } from '@/components/pages/RouteContent';
 
 const KANNADA_ROUTES = [
@@ -42,20 +42,14 @@ export async function generateMetadata({
   }
 
   return {
-    title: 'KBL ಎಂಟರ್‌ಪ್ರೈಸಸ್ | ಹಲವು ಸೇವೆಗಳು. ಒಂದೇ ವಿಶ್ವಾಸಾರ್ಹ ತಾಣ.',
+    title:
+      (SITE_CONTENT.kn.nav.items.find((i) => i.href === '/' + first)?.label ??
+        (first === 'privacy' ? 'ಗೌಪ್ಯತೆ' : 'ವಿಚಾರಣೆ')) + ' | KBL ಎಂಟರ್‌ಪ್ರೈಸಸ್',
     robots: { index: false, follow: false },
   };
 }
 
-export default async function KannadaSubPage({
-  params,
-}: {
-  params: Promise<{ slug: string[] }>;
-}) {
+export default async function KannadaSubPage({ params }: { params: Promise<{ slug: string[] }> }) {
   const { slug } = await params;
-  return (
-    <SiteShell locale="kn">
-      <RouteContent locale="kn" slug={slug} />
-    </SiteShell>
-  );
+  return <RouteContent locale="kn" slug={slug} />;
 }

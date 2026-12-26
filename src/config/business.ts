@@ -50,7 +50,7 @@ export function resolveServiceSlug(slug: string): ServiceSlug | undefined {
   if ((SERVICE_SLUGS as readonly string[]).includes(slug)) {
     return slug as ServiceSlug;
   }
-  return SERVICE_SLUG_ALIASES[slug];
+  return Object.hasOwn(SERVICE_SLUG_ALIASES,slug) ? SERVICE_SLUG_ALIASES[slug] : undefined;
 }
 
 export function localePath(locale: Locale, path = ''): string {

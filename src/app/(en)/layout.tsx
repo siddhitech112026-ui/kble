@@ -1,6 +1,7 @@
+import { SiteShell } from '@/components/layout/SiteShell';
+import '../globals.css';
 import type { Metadata } from 'next';
 import React from 'react';
-import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Kalabhairaveshwara Enterprises | Multiple Services. One Trusted Destination.',
@@ -18,7 +19,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <SiteShell locale="en">{children}</SiteShell>
+      </body>
     </html>
   );
 }

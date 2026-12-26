@@ -1,10 +1,10 @@
 'use client';
 
+import { useReducedMotion } from '@/lib/motion/useReducedMotion';
 import React, { useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { useMotionContext } from './MotionProvider';
 import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -25,7 +25,7 @@ export function ScrollReveal({
   staggerChildren,
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const { reducedMotion } = useMotionContext();
+  const reducedMotion = useReducedMotion();
 
   useGSAP(
     () => {
@@ -36,7 +36,6 @@ export function ScrollReveal({
       if (staggerChildren && (targets as NodeListOf<Element>).length === 0) return;
 
       const fromVars: gsap.TweenVars = {
-        opacity: 0,
         duration: MOTION_DURATION.textReveal,
         delay,
         stagger: staggerChildren ? MOTION_DURATION.stagger : 0,
@@ -57,7 +56,11 @@ export function ScrollReveal({
       const anim = gsap.from(targets, fromVars);
       return () => anim.kill();
     },
-    { scope: ref, dependencies: [delay, direction, reducedMotion, staggerChildren] }
+    {
+      scope: ref,
+      revertOnUpdate: true,
+      dependencies: [delay, direction, reducedMotion, staggerChildren],
+    },
   );
 
   return (

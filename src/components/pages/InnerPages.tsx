@@ -8,7 +8,6 @@ import { SITE_CONTENT } from '@/content/site-content';
 import { AnimatedLink } from '@/components/motion/AnimatedLink';
 import { RevealImage } from '@/components/motion/RevealImage';
 import { RevealText } from '@/components/motion/RevealText';
-import { RollingText } from '@/components/motion/RollingText';
 import { ScrollReveal } from '@/components/motion/ScrollReveal';
 import { FaqAccordion } from '@/components/home/FaqAccordion';
 import { ProcessTimeline } from '@/components/home/ProcessTimeline';
@@ -18,12 +17,12 @@ function Eyebrow({ children, light = false }: { children: React.ReactNode; light
   return (
     <div className="mb-4 inline-flex items-center gap-3">
       <span
-        className={`h-[1px] w-7 ${light ? 'bg-[#C5A059]' : 'bg-[#86672E]'}`}
+        className={`h-[1px] w-7 ${light ? 'bg-[#C5A059]' : 'bg-[#795922]'}`}
         aria-hidden="true"
       />
       <span
         className={`text-[11px] font-bold uppercase tracking-[0.22em] ${
-          light ? 'text-[#C5A059]' : 'text-[#86672E]'
+          light ? 'text-[#C5A059]' : 'text-[#795922]'
         }`}
       >
         {children}
@@ -38,10 +37,14 @@ export function AboutPageView({ locale }: { locale: Locale }) {
 
   return (
     <>
-      <section className="bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
+      <section className="page-heading bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <Eyebrow light>{p.eyebrow}</Eyebrow>
-          <RevealText as="h1" className="kbl-hero-title max-w-4xl text-[#FAF8F3]" triggerOnScroll={false}>
+          <RevealText
+            as="h1"
+            className="kbl-hero-title max-w-4xl text-[#FAF8F3]"
+            triggerOnScroll={false}
+          >
             {p.titleStart}{' '}
             <span className="kbl-editorial-accent block text-[#C5A059]">{p.titleAccent}</span>
           </RevealText>
@@ -57,7 +60,6 @@ export function AboutPageView({ locale }: { locale: Locale }) {
             <RevealImage
               src="/images/finance.jpg"
               alt={SERVICE_DIVISIONS[3].imageAlt[locale]}
-              direction="vertical"
               aspectClass="aspect-[16/11]"
             />
           </div>
@@ -69,7 +71,7 @@ export function AboutPageView({ locale }: { locale: Locale }) {
               </p>
             ))}
 
-            <div className="border-l-2 border-[#C5A059] bg-[#E9E4DA]/60 p-6">
+            <div className="note border border-[#C5A059]/60 bg-[#E9E4DA]/60 p-6">
               <h2 className="font-display text-lg font-bold text-[#101827]">{p.approachTitle}</h2>
               <p className="mt-2 text-sm leading-relaxed text-[#475569]">{p.approachBody}</p>
             </div>
@@ -81,7 +83,7 @@ export function AboutPageView({ locale }: { locale: Locale }) {
                 href={localePath(locale, '/services')}
                 className="group inline-flex items-center gap-3 bg-[#B51F32] px-6 py-4 text-xs font-bold uppercase tracking-[0.14em] text-[#FAF8F3] hover:bg-[#961828]"
               >
-                <RollingText text={p.cta} />
+                <span>{p.cta}</span>
                 <ArrowUpRight className="h-4 w-4" />
               </AnimatedLink>
             </div>
@@ -98,10 +100,14 @@ export function ServicesOverviewView({ locale }: { locale: Locale }) {
 
   return (
     <>
-      <section className="bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
+      <section className="page-heading bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <Eyebrow light>{p.eyebrow}</Eyebrow>
-          <RevealText as="h1" className="kbl-hero-title max-w-4xl text-[#FAF8F3]" triggerOnScroll={false}>
+          <RevealText
+            as="h1"
+            className="kbl-hero-title max-w-4xl text-[#FAF8F3]"
+            triggerOnScroll={false}
+          >
             {p.titleStart}{' '}
             <span className="kbl-editorial-accent block text-[#C5A059]">{p.titleAccent}</span>
           </RevealText>
@@ -120,12 +126,11 @@ export function ServicesOverviewView({ locale }: { locale: Locale }) {
                 <RevealImage
                   src={service.image}
                   alt={service.imageAlt[locale]}
-                  direction={idx % 2 === 0 ? 'horizontal' : 'vertical'}
                   aspectClass="aspect-[16/10]"
                 />
               </div>
               <div className={`lg:col-span-6 ${idx % 2 === 1 ? 'lg:order-1' : ''}`}>
-                <p className="font-mono text-xs font-bold tracking-[0.2em] text-[#86672E]">
+                <p className="font-mono text-xs font-bold tracking-[0.2em] text-[#795922]">
                   {service.index} / {service.category[locale]}
                 </p>
                 <h2 className="mt-3 font-display text-3xl font-bold text-[#101827]">
@@ -156,7 +161,7 @@ export function ServicesOverviewView({ locale }: { locale: Locale }) {
                   <AnimatedLink
                     href={`${localePath(locale, '/enquiry')}?service=${encodeURIComponent(service.slug)}`}
                     underline
-                    className="text-xs font-bold uppercase tracking-[0.14em] text-[#86672E]"
+                    className="text-xs font-bold uppercase tracking-[0.14em] text-[#795922]"
                   >
                     {content.nav.cta}
                   </AnimatedLink>
@@ -175,14 +180,16 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
   const service = getServiceBySlug(slug);
   const d = content.serviceDetail;
   const relatedDivisions = SERVICE_DIVISIONS.filter((s) => service.related.includes(s.slug));
-  const revealDir = Number(service.index) % 2 === 0 ? 'vertical' : 'horizontal';
 
   return (
     <>
       {/* Editorial Division Hero */}
       <section className="bg-[#090F1A] py-16 text-[#FAF8F3] sm:py-20 lg:py-24">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-          <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-[#FAF8F3]/65">
+          <nav
+            aria-label={locale === 'kn' ? 'ಪುಟದ ಮಾರ್ಗ' : 'Breadcrumb'}
+            className="mb-8 flex flex-wrap items-center gap-2 text-xs text-[#FAF8F3]/65"
+          >
             <AnimatedLink href={localePath(locale, '/')} className="hover:text-[#C5A059]">
               {d.breadcrumbHome}
             </AnimatedLink>
@@ -201,7 +208,6 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
               </Eyebrow>
               <RevealText
                 as="h1"
-                mode="words"
                 triggerOnScroll={false}
                 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-[#FAF8F3] sm:text-5xl lg:text-6xl"
               >
@@ -218,7 +224,7 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
                   href={`${localePath(locale, '/enquiry')}?service=${encodeURIComponent(service.slug)}`}
                   className="group inline-flex items-center gap-3 bg-[#B51F32] px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-[#FAF8F3] hover:bg-[#961828]"
                 >
-                  <RollingText text={d.ctaButton} />
+                  <span>{d.ctaButton}</span>
                   <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </AnimatedLink>
               </div>
@@ -228,10 +234,9 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
               <RevealImage
                 src={service.image}
                 alt={service.imageAlt[locale]}
-                direction={revealDir}
                 priority
                 aspectClass="aspect-[16/10]"
-                className="border border-[#C5A059]/30"
+                className="service-portrait"
               />
             </div>
           </div>
@@ -245,7 +250,7 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
             <Eyebrow>{d.howWeHelpEyebrow}</Eyebrow>
             <RevealText as="h2" className="kbl-h2 text-[#101827]">
               {d.howWeHelpTitleStart}{' '}
-              <span className="kbl-editorial-accent block text-[#86672E]">
+              <span className="kbl-editorial-accent block text-[#795922]">
                 {d.howWeHelpTitleAccent}
               </span>
             </RevealText>
@@ -253,13 +258,13 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
               {service.overview[locale]}
             </p>
             {service.note && (
-              <p className="mt-5 border-l-2 border-[#C5A059] bg-[#E9E4DA]/65 p-4 text-xs leading-relaxed text-[#475569]">
+              <p className="mt-5 note border border-[#C5A059]/60 bg-[#E9E4DA]/65 p-4 text-xs leading-relaxed text-[#475569]">
                 {service.note[locale]}
               </p>
             )}
 
             <div className="mt-8">
-              <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[#86672E]">
+              <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[#795922]">
                 {d.whoItsForTitle}
               </h3>
               <ul className="mt-4 space-y-2.5">
@@ -282,9 +287,7 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
                   className="subservice-row flex items-center justify-between gap-4 py-4"
                 >
                   <div className="flex items-center gap-4">
-                    <span className="font-mono text-xs font-bold text-[#86672E]">
-                      0{idx + 1}
-                    </span>
+                    <span className="font-mono text-xs font-bold text-[#795922]">0{idx + 1}</span>
                     <span className="text-base font-semibold text-[#101827]">{item}</span>
                   </div>
                   <span className="h-1.5 w-1.5 rotate-45 bg-[#C5A059]" aria-hidden="true" />
@@ -301,7 +304,7 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
           <Eyebrow>{d.processEyebrow}</Eyebrow>
           <h2 className="kbl-h2 text-[#101827]">
             {d.processTitleStart}{' '}
-            <span className="kbl-editorial-accent text-[#86672E]">{d.processTitleAccent}</span>
+            <span className="kbl-editorial-accent text-[#795922]">{d.processTitleAccent}</span>
           </h2>
           <ProcessTimeline stages={content.process.stages} />
         </div>
@@ -329,9 +332,9 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
               <AnimatedLink
                 key={rel.slug}
                 href={localePath(locale, `/services/${rel.slug}`)}
-                className="group border border-[#101827]/12 bg-[#FAF8F3] p-6 transition-colors hover:border-[#86672E]"
+                className="group border border-[#101827]/12 bg-[#FAF8F3] p-6 transition-colors hover:border-[#795922]"
               >
-                <span className="font-mono text-xs font-bold text-[#86672E]">{rel.index}</span>
+                <span className="font-mono text-xs font-bold text-[#795922]">{rel.index}</span>
                 <h3 className="mt-3 font-display text-xl font-bold text-[#101827] group-hover:text-[#B51F32]">
                   {rel.name[locale]}
                 </h3>
@@ -351,10 +354,14 @@ export function WhoWeServeView({ locale }: { locale: Locale }) {
 
   return (
     <>
-      <section className="bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
+      <section className="page-heading bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <Eyebrow light>{w.eyebrow}</Eyebrow>
-          <RevealText as="h1" className="kbl-hero-title max-w-4xl text-[#FAF8F3]" triggerOnScroll={false}>
+          <RevealText
+            as="h1"
+            className="kbl-hero-title max-w-4xl text-[#FAF8F3]"
+            triggerOnScroll={false}
+          >
             {w.pageHeadlineStart}{' '}
             <span className="kbl-editorial-accent block text-[#C5A059]">
               {w.pageHeadlineAccent}
@@ -370,10 +377,7 @@ export function WhoWeServeView({ locale }: { locale: Locale }) {
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <ScrollReveal staggerChildren=".serve-item" className="grid gap-6 md:grid-cols-2">
             {w.groups.map((group) => (
-              <article
-                key={group.title}
-                className="serve-item flex flex-col justify-between border border-[#101827]/12 bg-white p-8"
-              >
+              <article key={group.title} className="serve-item">
                 <div>
                   <h2 className="font-display text-2xl font-bold text-[#101827]">{group.title}</h2>
                   <p className="mt-3 text-base leading-relaxed text-[#475569]">
@@ -384,7 +388,7 @@ export function WhoWeServeView({ locale }: { locale: Locale }) {
                   {group.relevantDivisions.map((div) => (
                     <span
                       key={div}
-                      className="border border-[#86672E]/35 bg-[#FAF8F3] px-3 py-1 text-xs font-semibold text-[#86672E]"
+                      className="border border-[#795922]/35 bg-[#FAF8F3] px-3 py-1 text-xs font-semibold text-[#795922]"
                     >
                       {div}
                     </span>
@@ -415,10 +419,14 @@ export function ProcessPageView({ locale }: { locale: Locale }) {
 
   return (
     <>
-      <section className="bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
+      <section className="page-heading bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <Eyebrow light>{p.eyebrow}</Eyebrow>
-          <RevealText as="h1" className="kbl-hero-title max-w-4xl text-[#FAF8F3]" triggerOnScroll={false}>
+          <RevealText
+            as="h1"
+            className="kbl-hero-title max-w-4xl text-[#FAF8F3]"
+            triggerOnScroll={false}
+          >
             {p.pageHeadlineStart}{' '}
             <span className="kbl-editorial-accent block text-[#C5A059]">
               {p.pageHeadlineAccent}
@@ -433,7 +441,7 @@ export function ProcessPageView({ locale }: { locale: Locale }) {
       <section className="bg-[#FAF8F3] py-20 sm:py-24">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <ProcessTimeline stages={p.stages} detailed />
-          <p className="mt-10 max-w-2xl border-l-2 border-[#C5A059] bg-[#E9E4DA]/60 p-5 text-sm text-[#475569]">
+          <p className="mt-10 max-w-2xl note border border-[#C5A059]/60 bg-[#E9E4DA]/60 p-5 text-sm text-[#475569]">
             {p.note}
           </p>
           <div className="mt-10">
@@ -459,16 +467,16 @@ export function ContactPageView({ locale }: { locale: Locale }) {
     <section className="bg-[#FAF8F3] py-20 sm:py-24">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <div className="grid gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-6">
             <Eyebrow>{c.eyebrow}</Eyebrow>
             <RevealText as="h1" className="kbl-hero-title text-[#101827]" triggerOnScroll={false}>
               {c.titleStart}{' '}
-              <span className="kbl-editorial-accent block text-[#86672E]">{c.titleAccent}</span>
+              <span className="kbl-editorial-accent block text-[#795922]">{c.titleAccent}</span>
             </RevealText>
             <p className="mt-6 text-base leading-relaxed text-[#475569]">{c.body}</p>
 
             <div className="mt-8 border border-[#101827]/15 bg-white p-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#86672E]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#795922]">
                 {c.directCallLabel}
               </p>
               <div className="mt-4 divide-y divide-[#101827]/10">
@@ -479,10 +487,10 @@ export function ContactPageView({ locale }: { locale: Locale }) {
                     className="flex items-center justify-between py-3.5 text-base font-bold text-[#101827] hover:text-[#B51F32]"
                   >
                     <span className="inline-flex items-center gap-3">
-                      <Phone className="h-4 w-4 text-[#86672E]" />
+                      <Phone className="h-4 w-4 text-[#795922]" />
                       <span>{phone.display}</span>
                     </span>
-                    <ArrowUpRight className="h-4 w-4 text-[#86672E]" />
+                    <ArrowUpRight className="h-4 w-4 text-[#795922]" />
                   </a>
                 ))}
               </div>
@@ -490,7 +498,7 @@ export function ContactPageView({ locale }: { locale: Locale }) {
             </div>
           </div>
 
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-6">
             <EnquiryForm locale={locale} />
           </div>
         </div>
@@ -509,7 +517,7 @@ export function EnquiryPageView({ locale }: { locale: Locale }) {
         <Eyebrow>{e.eyebrow}</Eyebrow>
         <RevealText as="h1" className="kbl-hero-title text-[#101827]" triggerOnScroll={false}>
           {e.titleStart}{' '}
-          <span className="kbl-editorial-accent block text-[#86672E]">{e.titleAccent}</span>
+          <span className="kbl-editorial-accent block text-[#795922]">{e.titleAccent}</span>
         </RevealText>
         <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#475569]">{e.subtitle}</p>
         <EnquiryForm locale={locale} />
@@ -528,7 +536,7 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
         <Eyebrow>{p.eyebrow}</Eyebrow>
         <RevealText as="h1" className="kbl-hero-title text-[#101827]" triggerOnScroll={false}>
           {p.titleStart}{' '}
-          <span className="kbl-editorial-accent block text-[#86672E]">{p.titleAccent}</span>
+          <span className="kbl-editorial-accent block text-[#795922]">{p.titleAccent}</span>
         </RevealText>
         <p className="mt-6 text-base leading-relaxed text-[#475569]">{p.intro}</p>
 

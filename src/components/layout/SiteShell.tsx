@@ -1,38 +1,23 @@
 'use client';
-
-import React, { useEffect } from 'react';
+import { MotionConfig } from 'motion/react';
+import { usePathname } from 'next/navigation';
 import type { Locale } from '@/config/business';
-import { MotionProvider } from '@/components/motion/MotionProvider';
-import { BrandIntro } from '@/components/motion/BrandIntro';
-import { PageTransition } from '@/components/motion/PageTransition';
-import { Header } from '@/components/layout/Header';
-import { Footer } from '@/components/layout/Footer';
-import { ContactIsland } from '@/components/brand/ContactIsland';
-
-export function SiteShell({
-  locale,
-  isHome = false,
-  children,
-}: {
-  locale: Locale;
-  isHome?: boolean;
-  children: React.ReactNode;
-}) {
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
-
+import { Header } from './Header';
+import { Footer } from './Footer';
+import { ContactIsland } from '../brand/ContactIsland';
+export function SiteShell({ locale, children }: { locale: Locale; children: React.ReactNode }) {
+  const path = usePathname();
   return (
-    <MotionProvider locale={locale}>
-      <div lang={locale} className="flex min-h-screen flex-col">
-        <BrandIntro isHome={isHome} />
-        <Header locale={locale} />
-        <main id="main-content" className="flex-1">
-          <PageTransition>{children}</PageTransition>
-        </main>
-        <Footer locale={locale} />
-        <ContactIsland locale={locale} />
-      </div>
-    </MotionProvider>
+    <MotionConfig reducedMotion="user">
+      <a className="skip" href="#main-content">
+        {locale === 'kn' ? 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ' : 'Skip to content'}
+      </a>
+      <Header locale={locale} />
+      <main id="main-content" key={path}>
+        {children}
+      </main>
+      <Footer locale={locale} />
+      <ContactIsland locale={locale} />
+    </MotionConfig>
   );
 }

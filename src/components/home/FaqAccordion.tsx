@@ -1,16 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { useReducedMotion } from '@/lib/motion/useReducedMotion';
+import { motion } from 'motion/react';
 import { Plus } from 'lucide-react';
 import type { FaqEntry } from '@/content/site-content';
 import { MOTION_EASE } from '@/lib/motion/tokens';
 
 export function FaqAccordion({ items }: { items: FaqEntry[] }) {
+  const reduce = useReducedMotion();
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   return (
-    <div className="divide-y divide-[#101827]/15 border-y border-[#101827]/15">
+    <div className="faq">
       {items.map((item, idx) => {
         const isOpen = openIdx === idx;
         const panelId = `kbl-faq-panel-${idx}`;
@@ -28,30 +30,24 @@ export function FaqAccordion({ items }: { items: FaqEntry[] }) {
               </span>
               <span
                 aria-hidden="true"
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[#101827]/20 text-[#86672E] transition-transform duration-300 ${
-                  isOpen ? 'rotate-45 border-[#B51F32] text-[#B51F32]' : ''
+                className={`inline-flex rounded-full h-8 w-8 shrink-0 items-center justify-center border border-[#101827]/20 text-[#795922] transition-transform duration-300 ${
+                  isOpen ? ' border-[#B51F32] text-[#B51F32]' : ''
                 }`}
               >
-                <Plus className="h-4 w-4" />
+                <Plus className={isOpen ? 'h-4 w-4 rotate-45' : 'h-4 w-4'} />
               </span>
             </button>
 
-            <AnimatePresence initial={false}>
-              {isOpen && (
-                <motion.div
-                  id={panelId}
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.28, ease: MOTION_EASE.expressiveTuple }}
-                  className="overflow-hidden"
-                >
-                  <p className="pb-6 pr-10 text-sm leading-relaxed text-[#475569]">
-                    {item.a}
-                  </p>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <motion.div
+              id={panelId}
+              initial={false}
+              inert={!isOpen}
+              animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
+              transition={{ duration: reduce ? 0 : 0.28, ease: MOTION_EASE.expressiveTuple }}
+              className="overflow-hidden"
+            >
+              <p className="pb-6 pr-10 text-sm leading-relaxed text-[#475569]">{item.a}</p>
+            </motion.div>
           </div>
         );
       })}

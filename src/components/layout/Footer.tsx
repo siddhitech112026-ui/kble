@@ -1,25 +1,23 @@
 'use client';
 
 import React from 'react';
-import { usePathname } from 'next/navigation';
+import { Language } from './Language';
 import { ArrowUpRight, Phone } from 'lucide-react';
-import { BUSINESS, localePath, switchLocalePath, type Locale } from '@/config/business';
+import { BUSINESS, localePath, type Locale } from '@/config/business';
 import { SERVICE_DIVISIONS } from '@/content/services';
 import { SITE_CONTENT } from '@/content/site-content';
 import { AnimatedLink } from '@/components/motion/AnimatedLink';
 import { ScrollReveal } from '@/components/motion/ScrollReveal';
 
 export function Footer({ locale }: { locale: Locale }) {
-  const pathname = usePathname() || '/';
   const content = SITE_CONTENT[locale];
-  const langHref = switchLocalePath(pathname, content.nav.languageTarget);
 
   return (
     <footer className="border-t border-[#C5A059]/25 bg-[#090F1A] text-[#FAF8F3]">
       <ScrollReveal className="mx-auto max-w-[1440px] px-5 pb-10 pt-16 sm:px-8 lg:px-12 lg:pt-20">
         <div className="grid gap-12 border-b border-white/10 pb-14 md:grid-cols-2 lg:grid-cols-12">
           {/* Brand Summary */}
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-3">
             <AnimatedLink href={localePath(locale, '/')} className="inline-block">
               <img
                 src="/brand/kbl-logo-dark.svg"
@@ -31,17 +29,12 @@ export function Footer({ locale }: { locale: Locale }) {
               {BUSINESS.tagline[locale]}
             </p>
             <div className="mt-6 flex items-center gap-3">
-              <AnimatedLink
-                href={langHref}
-                className="border border-white/20 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-[#FAF8F3] transition-colors hover:border-[#C5A059] hover:text-[#C5A059]"
-              >
-                {locale === 'en' ? 'ಕನ್ನಡದಲ್ಲಿ ನೋಡಿ (KN)' : 'View in English (EN)'}
-              </AnimatedLink>
+              <Language locale={locale} />
             </div>
           </div>
 
           {/* Explore */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-3">
             <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C5A059]">
               {content.footer.exploreHeading}
             </h3>
@@ -49,7 +42,7 @@ export function Footer({ locale }: { locale: Locale }) {
               {content.nav.items.map((item) => (
                 <li key={item.href}>
                   <AnimatedLink
-                    href={item.href}
+                    href={localePath(locale, item.href)}
                     underline
                     className="text-[#FAF8F3]/75 transition-colors hover:text-[#FAF8F3]"
                   >
@@ -119,7 +112,7 @@ export function Footer({ locale }: { locale: Locale }) {
           </div>
         </div>
 
-        <div className="flex flex-col justify-between gap-4 pb-16 pt-7 text-xs text-[#FAF8F3]/60 md:flex-row md:items-center lg:pb-4 lg:pr-60">
+        <div className="flex flex-col justify-between gap-4 pb-16 pt-7 text-xs text-[#FAF8F3]/60 md:flex-row md:items-center lg:pb-4">
           <p>
             © {new Date().getFullYear()} {content.footer.copyrightSuffix}
           </p>
