@@ -22,6 +22,9 @@ pnpm-debug.log*
 playwright-report/
 test-results/
 
+# Local documentation, audits, and review captures
+docs/
+
 # OS & editor files
 .DS_Store
 Thumbs.db
