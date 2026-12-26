@@ -6,7 +6,8 @@ import { useReducedMotion } from '@/lib/motion/useReducedMotion';
 
 /**
  * Lightweight, non-interactive gold page scroll progress bar.
- * Uses transform: scaleX() via rAF-coalesced scroll listener to avoid layout recalculation.
+ * Uses transform: scaleX() via rAF-coalesced listeners including visualViewport
+ * so mobile address-bar resizing and orientation changes remain accurate.
  */
 export function ScrollProgress() {
   const barRef = useRef<HTMLDivElement>(null);
@@ -23,7 +24,8 @@ export function ScrollProgress() {
       frame = 0;
       if (!el) return;
       const doc = document.documentElement;
-      const scrollable = doc.scrollHeight - window.innerHeight;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      const scrollable = doc.scrollHeight - viewportHeight;
       const progress = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
       el.style.transform = `scaleX(${progress})`;
     }
@@ -36,6 +38,7 @@ export function ScrollProgress() {
     observer.observe(document.body);
     window.addEventListener('scroll', queue, { passive: true });
     window.addEventListener('resize', queue, { passive: true });
+    window.visualViewport?.addEventListener('resize', queue);
     update();
 
     return () => {
@@ -43,6 +46,7 @@ export function ScrollProgress() {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', queue);
       window.removeEventListener('resize', queue);
+      window.visualViewport?.removeEventListener('resize', queue);
     };
   }, [pathname, reduced]);
 

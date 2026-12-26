@@ -4,7 +4,8 @@ import { useRef, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type { StoryChapter } from '@/content/site-content';
 import { MOTION_EASE } from '@/lib/motion/tokens';
-import { useReducedMotion } from '@/lib/motion/useReducedMotion';
+import { useMotionProfile } from '@/lib/motion/useReducedMotion';
+import { RevealImage } from './RevealImage';
 import { Photo } from './RevealImage';
 
 export function ScrollStory({
@@ -16,49 +17,102 @@ export function ScrollStory({
 }) {
   const [current, set] = useState(0);
   const root = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
+  const profile = useMotionProfile();
+  const reduced = profile === 'reduced';
 
+  // Use lightweight IntersectionObserver + fallback scroll check without body ResizeObserver loops
   useEffect(() => {
-    const items = Array.from(root.current?.querySelectorAll('article') ?? []);
-    let frame = 0;
-    let previous = -1;
+    const container = root.current;
+    if (!container) return;
+    const items = Array.from(container.querySelectorAll<HTMLElement>('article'));
+    if (!items.length) return;
 
-    function measure() {
-      frame = 0;
-      const next = items.reduce(
-        (n, item, i) => (item.getBoundingClientRect().top <= innerHeight * 0.55 ? i : n),
-        0,
-      );
-      if (next !== previous) {
-        previous = next;
-        set(next);
-      }
-    }
+    const visibleSet = new Set<number>();
 
-    function queue() {
-      if (!frame) frame = requestAnimationFrame(measure);
-    }
+    const selectClosest = () => {
+      const targetY = window.innerHeight * 0.48;
+      let best = 0;
+      let bestDist = Infinity;
 
-    const observer = new ResizeObserver(queue);
-    observer.observe(document.body);
+      items.forEach((item, idx) => {
+        const rect = item.getBoundingClientRect();
+        if (rect.top <= window.innerHeight * 0.65) {
+          const dist = Math.abs(rect.top + rect.height * 0.35 - targetY);
+          if (visibleSet.has(idx) ? dist < bestDist + 80 : dist < bestDist) {
+            bestDist = dist;
+            best = idx;
+          }
+        }
+      });
+
+      set((prev) => (prev === best ? prev : best));
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const idx = items.indexOf(entry.target as HTMLElement);
+          if (idx >= 0) {
+            if (entry.isIntersecting) visibleSet.add(idx);
+            else visibleSet.delete(idx);
+          }
+        }
+        selectClosest();
+      },
+      { rootMargin: '-25% 0px -35% 0px', threshold: [0, 0.25, 0.5] },
+    );
+
+    items.forEach((el) => observer.observe(el));
+
+    let raf = 0;
+    const queue = () => {
+      if (!raf) raf = requestAnimationFrame(() => {
+        raf = 0;
+        selectClosest();
+      });
+    };
+
     window.addEventListener('scroll', queue, { passive: true });
     window.addEventListener('resize', queue, { passive: true });
-    measure();
+    selectClosest();
 
     return () => {
       observer.disconnect();
-      if (frame) cancelAnimationFrame(frame);
+      if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('scroll', queue);
       window.removeEventListener('resize', queue);
     };
   }, [chapters]);
 
+  const activeChapter = chapters[current] ?? chapters[0];
+  const progressRatio = (current + 1) / Math.max(1, chapters.length);
+
   return (
     <>
+      {/* Mobile & Portrait Tablet sticky narrative HUD */}
+      <div className="mobile-story-hud" aria-hidden="true">
+        <div className="mobile-story-hud-inner">
+          <span className="mobile-story-index">0{current + 1} / 0{chapters.length}</span>
+          <span className="mobile-story-title">{activeChapter?.title}</span>
+        </div>
+        <div className="mobile-story-track">
+          <div
+            className="mobile-story-fill"
+            style={{ transform: `scaleX(${progressRatio})` }}
+          />
+        </div>
+      </div>
+
       <div ref={root} className="journey">
         <div className="sticky-stage" aria-hidden>
           {chapters.map((c, i) => (
-            <Photo key={c.number} src={c.image} alt="" data-current={current === i} />
+            <Photo
+              key={c.number}
+              src={c.image}
+              alt=""
+              sizes="(max-width: 899px) 92vw, 46vw"
+              data-current={current === i}
+            />
           ))}
           <svg viewBox="0 0 120 120">
             <circle
@@ -81,10 +135,19 @@ export function ScrollStory({
             0{current + 1}
           </motion.b>
         </div>
-        <div>
+
+        <div className="journey-chapters">
           {chapters.map((c, i) => (
             <article key={c.number} data-current={current === i}>
-              <Photo src={c.image} alt={c.imageAlt} />
+              <div className="journey-mobile-media">
+                <RevealImage
+                  src={c.image}
+                  alt={c.imageAlt}
+                  variant="curtain"
+                  aspectClass="aspect-[16/10]"
+                  sizes="(max-width: 899px) 92vw, 46vw"
+                />
+              </div>
               <div className="kicker">{c.number}</div>
               <h3>{c.title}</h3>
               <p>{c.description}</p>

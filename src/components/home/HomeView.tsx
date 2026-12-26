@@ -1,16 +1,18 @@
 'use client';
 
 import { BusinessAddress } from '@/components/brand/BusinessAddress';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { ArrowUpRight, Phone, House, Files, HardHat, Landmark, Car, Plane } from 'lucide-react';
-import { BUSINESS, localePath, type Locale } from '@/config/business';
+import { ArrowUpRight, House, Files, HardHat, Landmark, Car, Plane } from 'lucide-react';
+import { contactLinks } from '@/components/brand/contactLinks';
+import { localePath, type Locale } from '@/config/business';
 import { SERVICE_DIVISIONS } from '@/content/services';
 import { SITE_CONTENT } from '@/content/site-content';
-import { MOTION_DISTANCE, MOTION_DURATION, MOTION_EASE, MOTION_STAGGER } from '@/lib/motion/tokens';
-import { useIsCompactViewport, useReducedMotion } from '@/lib/motion/useReducedMotion';
+import { getProfileMetrics, MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
+import { useMotionProfile } from '@/lib/motion/useReducedMotion';
 import { ensureGsapRegistered } from '@/lib/motion/orchestration';
 import { AnimatedLink } from '@/components/motion/AnimatedLink';
 import { MotionButton } from '@/components/motion/MotionButton';
@@ -20,7 +22,7 @@ import { ScrollReveal } from '@/components/motion/ScrollReveal';
 import { ScrollStatement } from '@/components/motion/ScrollStatement';
 import { ScrollStory } from '@/components/motion/ScrollStory';
 import { SectionChoreography } from '@/components/motion/SectionChoreography';
-import { ExpandableServiceTile } from './ExpandableServiceTile';
+import { ExpandableServiceTile, ServiceRowPreview } from './ExpandableServiceTile';
 import { FaqAccordion } from './FaqAccordion';
 import { HeroSection } from './HeroSection';
 import { ProcessTimeline } from './ProcessTimeline';
@@ -55,25 +57,38 @@ function SectionEyebrow({
 export function HomeView({ locale }: { locale: Locale }) {
   const content = SITE_CONTENT[locale];
   const isKannada = locale === 'kn';
-  const reduced = useReducedMotion();
-  const compact = useIsCompactViewport();
+  const profile = useMotionProfile();
 
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
+  const [gridCols, setGridCols] = useState(3);
   const stripRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const stripPlayedRef = useRef(false);
+  const gridPlayedRef = useRef(false);
+
+  useEffect(() => {
+    function syncCols() {
+      setGridCols(window.innerWidth >= 1280 ? 3 : window.innerWidth >= 768 ? 2 : 1);
+    }
+    syncCols();
+    window.addEventListener('resize', syncCols, { passive: true });
+    return () => window.removeEventListener('resize', syncCols);
+  }, []);
 
   // Stagger the six division links below the hero curve
   useGSAP(
     () => {
       const strip = stripRef.current;
-      if (!strip || reduced) return;
+      if (!strip || profile === 'reduced' || stripPlayedRef.current) return;
       ensureGsapRegistered();
       const links = strip.querySelectorAll('a');
       if (!links.length) return;
+      stripPlayedRef.current = true;
+      const metrics = getProfileMetrics(profile);
       const anim = gsap.from(links, {
-        y: 10,
-        duration: MOTION_DURATION.interaction,
-        stagger: MOTION_STAGGER.tight,
+        y: metrics.subtle,
+        duration: MOTION_DURATION.interaction * metrics.durationScale,
+        stagger: metrics.staggerTight,
         ease: MOTION_EASE.standard,
         clearProps: 'transform',
         scrollTrigger: {
@@ -84,26 +99,28 @@ export function HomeView({ locale }: { locale: Locale }) {
       });
       return () => anim.kill();
     },
-    { scope: stripRef, revertOnUpdate: true, dependencies: [reduced] },
+    { scope: stripRef, revertOnUpdate: true, dependencies: [profile] },
   );
 
   // Grouped row-by-row entrance for the 6 service tiles
   useGSAP(
     () => {
       const grid = gridRef.current;
-      if (!grid || reduced) return;
+      if (!grid || profile === 'reduced' || gridPlayedRef.current) return;
       ensureGsapRegistered();
       const cards = Array.from(grid.querySelectorAll<HTMLElement>('.division'));
       if (!cards.length) return;
+      gridPlayedRef.current = true;
+      const metrics = getProfileMetrics(profile);
 
       const triggers = ScrollTrigger.batch(cards, {
         start: 'top 88%',
         once: true,
         onEnter: (batch) => {
           gsap.from(batch, {
-            y: compact ? MOTION_DISTANCE.subtle : MOTION_DISTANCE.reveal,
-            duration: MOTION_DURATION.sectionReveal,
-            stagger: MOTION_STAGGER.normal,
+            y: metrics.reveal,
+            duration: MOTION_DURATION.sectionReveal * metrics.durationScale,
+            stagger: metrics.staggerNormal,
             ease: MOTION_EASE.entrance,
             clearProps: 'transform',
           });
@@ -114,7 +131,7 @@ export function HomeView({ locale }: { locale: Locale }) {
         triggers.forEach((st) => st.kill());
       };
     },
-    { scope: gridRef, revertOnUpdate: true, dependencies: [reduced, compact] },
+    { scope: gridRef, revertOnUpdate: true, dependencies: [profile] },
   );
 
   const previewLabel = isKannada ? 'ತ್ವರಿತ ವಿವರ' : 'Quick preview';
@@ -147,13 +164,14 @@ export function HomeView({ locale }: { locale: Locale }) {
       </section>
 
       {/* 4. About the Enterprise + Scroll-Driven Brand Statement */}
-      <section className="bg-[#FAF8F3] py-20 sm:py-24 lg:py-28">
+      <section className="kbl-section-pad bg-[#FAF8F3]">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <SectionChoreography className="intro" isKannada={isKannada}>
             <RevealImage
               src="/images/documentation.jpg"
               alt={SERVICE_DIVISIONS[1].imageAlt[locale]}
               aspectClass="aspect-square"
+              sizes="(max-width: 899px) 92vw, 45vw"
               variant="arch"
               goldFrame
             />
@@ -173,7 +191,7 @@ export function HomeView({ locale }: { locale: Locale }) {
               <div className="mt-6" data-choreo="cta">
                 <AnimatedLink
                   href={localePath(locale, '/about')}
-                  underline
+                  variant="text"
                   className="group inline-flex items-center gap-3 pb-1 text-xs font-bold uppercase tracking-[0.14em] text-[#101827]"
                 >
                   <span>{content.aboutIntro.cta}</span>
@@ -194,7 +212,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       </section>
 
       {/* 5. Our Expertise — Service Grid with Single-Open Inline Preview */}
-      <section className="bg-[#E9E4DA]/65 py-20 sm:py-24 lg:py-28">
+      <section className="kbl-section-pad bg-[#E9E4DA]/65">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <SectionChoreography className="flex flex-col items-center gap-4 text-center" isKannada={isKannada}>
             <div className="max-w-4xl">
@@ -213,26 +231,59 @@ export function HomeView({ locale }: { locale: Locale }) {
 
           <div
             ref={gridRef}
-            className="mt-14 grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3"
+            className="mt-14 grid items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3"
           >
-            {SERVICE_DIVISIONS.map((service) => (
-              <ExpandableServiceTile
-                key={service.slug}
-                service={service}
-                locale={locale}
-                forLabel={content.expertise.forLabel}
-                exploreLabel={content.expertise.exploreLabel}
-                enquiryLabel={content.nav.cta}
-                previewLabel={previewLabel}
-                closePreviewLabel={closePreviewLabel}
-                audiencesLabel={audiencesLabel}
-                moreOfferingsLabel={moreOfferingsLabel}
-                isExpanded={expandedSlug === service.slug}
-                onToggle={() =>
-                  setExpandedSlug((prev) => (prev === service.slug ? null : service.slug))
+            {(() => {
+              const expandedIndex = expandedSlug
+                ? SERVICE_DIVISIONS.findIndex((s) => s.slug === expandedSlug)
+                : -1;
+              const expandedService =
+                expandedIndex >= 0 ? SERVICE_DIVISIONS[expandedIndex] : null;
+              const insertAfter =
+                expandedIndex >= 0
+                  ? Math.min(
+                      SERVICE_DIVISIONS.length,
+                      (Math.floor(expandedIndex / gridCols) + 1) * gridCols,
+                    )
+                  : -1;
+
+              const nodes: React.ReactNode[] = [];
+              SERVICE_DIVISIONS.forEach((service, idx) => {
+                nodes.push(
+                  <ExpandableServiceTile
+                    key={service.slug}
+                    service={service}
+                    locale={locale}
+                    forLabel={content.expertise.forLabel}
+                    exploreLabel={content.expertise.exploreLabel}
+                    previewLabel={previewLabel}
+                    closePreviewLabel={closePreviewLabel}
+                    isExpanded={expandedSlug === service.slug}
+                    onToggle={() =>
+                      setExpandedSlug((prev) => (prev === service.slug ? null : service.slug))
+                    }
+                  />,
+                );
+                if (expandedService && idx + 1 === insertAfter) {
+                  nodes.push(
+                    <AnimatePresence key="service-row-preview" initial={false}>
+                      <ServiceRowPreview
+                        key="active-row-preview"
+                        service={expandedService}
+                        locale={locale}
+                        exploreLabel={content.expertise.exploreLabel}
+                        enquiryLabel={content.nav.cta}
+                        closeLabel={closePreviewLabel}
+                        audiencesLabel={audiencesLabel}
+                        moreOfferingsLabel={moreOfferingsLabel}
+                        onClose={() => setExpandedSlug(null)}
+                      />
+                    </AnimatePresence>,
+                  );
                 }
-              />
-            ))}
+              });
+              return nodes;
+            })()}
           </div>
         </div>
       </section>
@@ -241,7 +292,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       <ServiceShowroom locale={locale} />
 
       {/* 7. Visual Customer Journey (Sticky Desktop Narrative) */}
-      <section className="bg-[#FAF8F3] py-20 sm:py-24 lg:py-28">
+      <section className="kbl-section-pad bg-[#FAF8F3]">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <SectionChoreography className="mx-auto max-w-3xl text-center" isKannada={isKannada}>
             <SectionEyebrow choreo="eyebrow">{content.story.eyebrow}</SectionEyebrow>
@@ -258,7 +309,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       </section>
 
       {/* 8. Who We Serve */}
-      <section className="border-t border-[#101827]/10 bg-[#E9E4DA]/55 py-20 sm:py-24 lg:py-28">
+      <section className="kbl-section-pad border-t border-[#101827]/10 bg-[#E9E4DA]/55">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <SectionChoreography className="flex flex-col items-center gap-4 text-center" isKannada={isKannada}>
             <div className="max-w-4xl">
@@ -276,7 +327,7 @@ export function HomeView({ locale }: { locale: Locale }) {
               </p>
               <AnimatedLink
                 href={localePath(locale, '/who-we-serve')}
-                underline
+                variant="text"
                 className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#101827]"
               >
                 <span>{content.nav.items[3]?.label}</span>
@@ -315,7 +366,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       </section>
 
       {/* 9. Why KBL */}
-      <section className="bg-[#FAF8F3] py-20 sm:py-24 lg:py-28">
+      <section className="kbl-section-pad bg-[#FAF8F3]">
         <div className="mx-auto grid max-w-[1440px] gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:px-12">
           <SectionChoreography className="lg:col-span-6" isKannada={isKannada}>
             <SectionEyebrow choreo="eyebrow">{content.whyKbl.eyebrow}</SectionEyebrow>
@@ -346,7 +397,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       </section>
 
       {/* 10. Our Process */}
-      <section className="border-t border-[#101827]/10 bg-[#FAF8F3] py-20 sm:py-24 lg:py-28">
+      <section className="kbl-section-pad border-t border-[#101827]/10 bg-[#FAF8F3]">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <SectionChoreography className="flex flex-col items-center gap-4 text-center" isKannada={isKannada}>
             <div>
@@ -361,7 +412,7 @@ export function HomeView({ locale }: { locale: Locale }) {
             <div data-choreo="cta">
               <AnimatedLink
                 href={localePath(locale, '/process')}
-                underline
+                variant="text"
                 className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#101827]"
               >
                 <span>{content.process.linkLabel}</span>
@@ -375,7 +426,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       </section>
 
       {/* 11. Requirement-Based Quotations Band */}
-      <section className="bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
+      <section className="kbl-section-pad bg-[#101827] text-[#FAF8F3]">
         <SectionChoreography
           className="mx-auto max-w-4xl px-5 text-center sm:px-8"
           isKannada={isKannada}
@@ -409,7 +460,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       </section>
 
       {/* 12. FAQ */}
-      <section className="bg-[#FAF8F3] py-20 sm:py-24 lg:py-28">
+      <section className="kbl-section-pad bg-[#FAF8F3]">
         <div className="mx-auto grid max-w-[1440px] gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:px-12">
           <SectionChoreography className="lg:col-span-4" isKannada={isKannada}>
             <SectionEyebrow choreo="eyebrow">{content.faq.eyebrow}</SectionEyebrow>
@@ -427,7 +478,7 @@ export function HomeView({ locale }: { locale: Locale }) {
       </section>
 
       {/* 13. Split Contact Experience */}
-      <section className="border-t border-[#101827]/12 bg-[#E9E4DA]/65 py-20 sm:py-24">
+      <section className="kbl-section-pad border-t border-[#101827]/12 bg-[#E9E4DA]/65">
         <div className="mx-auto grid max-w-[1440px] items-center gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:px-12">
           <SectionChoreography className="lg:col-span-6" isKannada={isKannada}>
             <SectionEyebrow choreo="eyebrow">{content.contactSplit.eyebrow}</SectionEyebrow>
@@ -460,15 +511,15 @@ export function HomeView({ locale }: { locale: Locale }) {
               {content.contactSplit.directContactLabel}
             </p>
             <div className="mt-5 divide-y divide-[#101827]/10">
-              {BUSINESS.phones.map((phone) => (
+              {contactLinks.map(({ href, display, Icon }) => (
                 <a
-                  key={phone.display}
-                  href={phone.href}
+                  key={display}
+                  href={href}
                   className="group flex items-center justify-between py-4 text-lg font-bold text-[#101827] transition-colors hover:text-[#B51F32]"
                 >
                   <span className="inline-flex items-center gap-3">
-                    <Phone className="h-4 w-4 text-[#795922] transition-transform duration-200 group-hover:scale-110" />
-                    <span>{phone.display}</span>
+                    <Icon className="h-4 w-4 text-[#795922] transition-transform duration-200 group-hover:scale-110" />
+                    <span>{display}</span>
                   </span>
                   <ArrowUpRight className="h-4 w-4 text-[#795922] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </a>

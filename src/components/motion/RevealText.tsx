@@ -5,8 +5,8 @@ import gsap from 'gsap';
 import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
 import type { Locale } from '@/config/business';
-import { MOTION_DISTANCE, MOTION_DURATION, MOTION_EASE, MOTION_STAGGER } from '@/lib/motion/tokens';
-import { detectIsKannada, useIsCompactViewport, useReducedMotion } from '@/lib/motion/useReducedMotion';
+import { getProfileMetrics, MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
+import { detectIsKannada, useMotionProfile } from '@/lib/motion/useReducedMotion';
 import { ensureGsapRegistered, useIsParentOrchestrated } from '@/lib/motion/orchestration';
 
 export type RevealTextVariant =
@@ -39,18 +39,19 @@ export function RevealText({
   orchestrated,
 }: RevealTextProps) {
   const ref = useRef<HTMLElement | null>(null);
-  const reduced = useReducedMotion();
-  const compact = useIsCompactViewport();
+  const hasPlayedRef = useRef(false);
+  const profile = useMotionProfile();
   const parentOwned = useIsParentOrchestrated(orchestrated);
 
   useGSAP(
     () => {
       const el = ref.current;
-      if (!el || reduced || parentOwned) return;
+      if (!el || profile === 'reduced' || parentOwned) return;
 
       ensureGsapRegistered();
 
       const isKannada = detectIsKannada(locale);
+      const metrics = getProfileMetrics(profile);
       let cancelled = false;
       let splitInstance: SplitText | null = null;
       let activeTween: gsap.core.Tween | null = null;
@@ -63,13 +64,11 @@ export function RevealText({
           }
         : undefined;
 
-      // Kannada and supporting/number/accent variants use whole-block transforms
-      // to protect conjunct glyphs, vowel signs, and descenders from clipping.
-      const useLineSplit =
-        !isKannada && !compact && (variant === 'hero' || variant === 'editorial');
+      // Enable masked line reveals for English display typography across both desktop (full)
+      // and mobile/tablet (adaptive), while keeping Kannada as whole unclipped blocks.
+      const useLineSplit = !isKannada && (variant === 'hero' || variant === 'editorial');
 
       if (useLineSplit) {
-        let hasAnimated = false;
         const initSplit = async () => {
           try {
             await document.fonts.ready;
@@ -84,15 +83,18 @@ export function RevealText({
             aria: 'auto',
             autoSplit: true,
             onSplit(self) {
-              if (hasAnimated || cancelled) {
-                gsap.set(self.lines, { yPercent: 0, opacity: 1 });
+              // Never replay entrance if fonts finish late or orientation/resize re-wraps lines
+              if (hasPlayedRef.current || cancelled) {
+                gsap.set(self.lines, { yPercent: 0 });
                 return;
               }
-              hasAnimated = true;
+              hasPlayedRef.current = true;
+              const baseDur =
+                variant === 'hero' ? MOTION_DURATION.textReveal : MOTION_DURATION.sectionReveal;
               const tween = gsap.from(self.lines, {
                 yPercent: 105,
-                duration: variant === 'hero' ? MOTION_DURATION.textReveal : MOTION_DURATION.sectionReveal,
-                stagger: MOTION_STAGGER.normal,
+                duration: baseDur * metrics.durationScale,
+                stagger: metrics.staggerNormal,
                 delay,
                 ease: MOTION_EASE.entrance,
                 clearProps: 'transform',
@@ -106,20 +108,21 @@ export function RevealText({
 
         void initSplit();
       } else {
+        if (hasPlayedRef.current) return;
+        hasPlayedRef.current = true;
+
         const yOffset =
-          variant === 'number'
-            ? MOTION_DISTANCE.subtle
-            : variant === 'supporting'
-              ? MOTION_DISTANCE.subtle
-              : isKannada
-                ? MOTION_DISTANCE.subtle
-                : MOTION_DISTANCE.reveal;
+          variant === 'number' || variant === 'supporting' || isKannada
+            ? metrics.subtle
+            : metrics.reveal;
+
+        const baseDur =
+          variant === 'supporting' ? MOTION_DURATION.sectionReveal : MOTION_DURATION.textReveal;
 
         activeTween = gsap.from(el, {
           y: variant === 'accent' ? 0 : yOffset,
-          x: variant === 'accent' ? -MOTION_DISTANCE.subtle : 0,
-          duration:
-            variant === 'supporting' ? MOTION_DURATION.sectionReveal : MOTION_DURATION.textReveal,
+          x: variant === 'accent' ? -metrics.subtle : 0,
+          duration: baseDur * metrics.durationScale,
           delay,
           ease: MOTION_EASE.entrance,
           clearProps: 'transform',
@@ -136,7 +139,7 @@ export function RevealText({
     {
       scope: ref,
       revertOnUpdate: true,
-      dependencies: [variant, locale, triggerOnScroll, delay, reduced, compact, parentOwned],
+      dependencies: [variant, locale, triggerOnScroll, delay, profile, parentOwned],
     },
   );
 

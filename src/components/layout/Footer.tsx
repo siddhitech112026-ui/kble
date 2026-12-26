@@ -2,7 +2,8 @@
 
 import { BusinessAddress } from '@/components/brand/BusinessAddress';
 import React from 'react';
-import { ArrowUpRight, Phone } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import { contactLinks } from '@/components/brand/contactLinks';
 import { BUSINESS, localePath, type Locale } from '@/config/business';
 import { SERVICE_DIVISIONS } from '@/content/services';
 import { SITE_CONTENT } from '@/content/site-content';
@@ -21,7 +22,7 @@ export function Footer({ locale }: { locale: Locale }) {
         isKannada={isKannada}
         className="mx-auto max-w-[1440px] px-5 pb-10 pt-16 sm:px-8 lg:px-12 lg:pt-20"
       >
-        <div className="grid gap-12 border-b border-white/10 pb-14 md:grid-cols-2 lg:grid-cols-12">
+        <div className="grid gap-10 border-b border-white/10 pb-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-12 lg:pb-14">
           {/* Brand Summary */}
           <div className="lg:col-span-3" data-choreo="item">
             <AnimatedLink href={localePath(locale, '/')} className="inline-block">
@@ -49,7 +50,7 @@ export function Footer({ locale }: { locale: Locale }) {
                 <li key={item.href}>
                   <AnimatedLink
                     href={localePath(locale, item.href)}
-                    underline
+                    variant="text"
                     className="text-[#FAF8F3]/75 transition-colors hover:text-[#FAF8F3]"
                   >
                     {item.label}
@@ -59,7 +60,7 @@ export function Footer({ locale }: { locale: Locale }) {
               <li>
                 <AnimatedLink
                   href={localePath(locale, '/privacy')}
-                  underline
+                  variant="text"
                   className="text-[#FAF8F3]/75 transition-colors hover:text-[#FAF8F3]"
                 >
                   {content.footer.privacyLabel}
@@ -78,7 +79,7 @@ export function Footer({ locale }: { locale: Locale }) {
                 <li key={service.slug}>
                   <AnimatedLink
                     href={localePath(locale, `/services/${service.slug}`)}
-                    underline
+                    variant="text"
                     className="text-[#FAF8F3]/75 transition-colors hover:text-[#FAF8F3]"
                   >
                     {service.name[locale]}
@@ -94,14 +95,14 @@ export function Footer({ locale }: { locale: Locale }) {
               {content.footer.contactHeading}
             </h3>
             <ul className="mt-5 space-y-3">
-              {BUSINESS.phones.map((phone) => (
-                <li key={phone.display}>
+              {contactLinks.map(({ href, display, Icon }) => (
+                <li key={display}>
                   <a
-                    href={phone.href}
+                    href={href}
                     className="group inline-flex items-center gap-2.5 text-sm font-medium text-[#FAF8F3]/85 transition-colors hover:text-[#C5A059]"
                   >
-                    <Phone className="h-3.5 w-3.5 text-[#C5A059] transition-transform duration-200 group-hover:scale-110" />
-                    <span>{phone.display}</span>
+                    <Icon className="h-3.5 w-3.5 text-[#C5A059] transition-transform duration-200 group-hover:scale-110" />
+                    <span>{display}</span>
                   </a>
                 </li>
               ))}
@@ -122,7 +123,7 @@ export function Footer({ locale }: { locale: Locale }) {
 
         <div
           data-choreo="body"
-          className="flex flex-col justify-between gap-4 pb-16 pt-7 text-xs text-[#FAF8F3]/60 md:flex-row md:items-center lg:pb-4"
+          className="flex flex-col justify-between gap-4 pb-24 pt-7 text-xs text-[#FAF8F3]/60 md:flex-row md:items-center lg:pb-6"
         >
           <p>
             © {new Date().getFullYear()} {content.footer.copyrightSuffix}

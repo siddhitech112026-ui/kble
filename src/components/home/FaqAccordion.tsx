@@ -24,15 +24,15 @@ export function FaqAccordion({ items }: { items: FaqEntry[] }) {
               aria-expanded={isOpen}
               aria-controls={panelId}
               onClick={() => setOpenIdx(isOpen ? null : idx)}
-              className="group flex w-full items-center justify-between gap-4 py-5 text-left transition-colors hover:text-[#B51F32]"
+              className="group flex min-h-[48px] w-full items-start justify-between gap-3 py-4 text-left transition-colors hover:text-[#B51F32] sm:items-center sm:gap-4 sm:py-5"
             >
-              <span className="font-display text-base font-bold text-[#101827] transition-colors group-hover:text-[#B51F32] sm:text-[17px]">
+              <span className="min-w-0 flex-1 font-display text-base font-bold text-[#101827] transition-colors group-hover:text-[#B51F32] sm:text-[17px]">
                 {item.q}
               </span>
               {/* Keep outer circle stationary so rotated SVG stays strictly within button bounds */}
               <span
                 aria-hidden="true"
-                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border transition-colors duration-200 ${
+                className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border transition-colors duration-200 sm:mt-0 ${
                   isOpen
                     ? 'border-[#B51F32] text-[#B51F32]'
                     : 'border-[#101827]/20 text-[#795922]'
@@ -69,7 +69,7 @@ export function FaqAccordion({ items }: { items: FaqEntry[] }) {
                   duration: reduce ? 0 : 0.22,
                   ease: MOTION_EASE.expressiveTuple,
                 }}
-                className="pb-6 pr-10 text-sm leading-relaxed text-[#475569]"
+                className="pb-5 pr-2 text-sm leading-relaxed text-[#475569] sm:pb-6 sm:pr-8"
               >
                 {item.a}
               </motion.p>

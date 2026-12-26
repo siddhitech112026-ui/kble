@@ -167,17 +167,17 @@ function LocalForm({ locale }: { locale: Locale }) {
   };
 
   const inputClass =
-    'kbl-form-control mt-2 block w-full border border-[#101827]/20 bg-white px-4 py-3 text-sm text-[#101827] placeholder:text-[#475569]/60 focus:border-[#C5A059] focus:outline-none';
+    'kbl-form-control mt-2 block w-full border border-[#101827]/20 bg-white px-4 py-3 text-base text-[#101827] placeholder:text-[#475569]/60 focus:border-[#C5A059] focus:outline-none';
 
   return (
-    <div className="mt-10">
+    <div className="mt-8 sm:mt-10">
       <form
         noValidate
         onChange={() => setPreparedSummary('')}
         onSubmit={handleSubmit(onSubmit)}
-        className="border border-[#101827]/12 bg-white p-6 shadow-sm sm:p-10"
+        className="border border-[#101827]/12 bg-white p-5 shadow-sm sm:p-8 lg:p-10"
       >
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2 md:gap-6">
           <div>
             <label
               htmlFor="kbl-name"
@@ -345,7 +345,7 @@ function LocalForm({ locale }: { locale: Locale }) {
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <button
             type="submit"
-            className="kbl-btn kbl-btn-primary group inline-flex items-center gap-3 bg-[#B51F32] px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-[#FAF8F3]"
+            className="kbl-btn kbl-btn-primary group inline-flex w-full items-center justify-center gap-3 bg-[#B51F32] px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-[#FAF8F3] sm:w-auto"
           >
             <span>{f.fields.submit}</span>
             <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -398,11 +398,11 @@ function LocalForm({ locale }: { locale: Locale }) {
                 {preparedSummary}
               </pre>
 
-              <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="kbl-btn inline-flex items-center gap-2 bg-[#101827] px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#FAF8F3] transition-colors hover:bg-[#1e2c44]"
+                  className="kbl-btn inline-flex w-full items-center justify-center gap-2 bg-[#101827] px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#FAF8F3] transition-colors hover:bg-[#1e2c44] sm:w-auto"
                 >
                   <motion.span
                     key={copied ? 'copied-icon' : 'copy-icon'}
@@ -433,7 +433,7 @@ function LocalForm({ locale }: { locale: Locale }) {
                     reset();
                     setValue('service', selected);
                   }}
-                  className="kbl-btn inline-flex items-center gap-2 border border-[#101827]/30 px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#101827] transition-colors hover:border-[#101827]"
+                  className="kbl-btn inline-flex w-full items-center justify-center gap-2 border border-[#101827]/30 px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#101827] transition-colors hover:border-[#101827] sm:w-auto"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>{f.result.resetButton}</span>

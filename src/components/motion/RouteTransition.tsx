@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { usePathname } from 'next/navigation';
 import { switchLocalePath } from '@/config/business';
-import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
-import { useReducedMotion } from '@/lib/motion/useReducedMotion';
+import { getProfileMetrics, MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
+import { useMotionProfile } from '@/lib/motion/useReducedMotion';
 
 export type RouteTransitionVariant =
   | 'initial'
@@ -31,36 +31,49 @@ function classifyTransition(prevPath: string, nextPath: string): RouteTransition
 }
 
 /**
- * Context-aware, non-blocking page transition wrapper for same-document navigation.
- * - Normalizes path via switchLocalePath(..., 'en') so query-only (?service=) or hash changes
- *   never trigger a route transition.
- * - Skips route-level animation on initial load so HeroSection / inner page entrance owns mount.
- * - Never renders a blocking full-screen curtain; Header and ContactIsland remain persistent.
+ * React-safe synchronous previous-route / current-route transition classifier.
+ * Uses React's state-from-previous-render pattern (zero render-time ref mutations)
+ * so the very first committed frame of every navigation carries the right variant.
  */
 export function RouteTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const canonicalPath = switchLocalePath(pathname || '/', 'en');
-  const reduced = useReducedMotion();
+  const profile = useMotionProfile();
 
-  const prevPathRef = useRef<string>(canonicalPath);
-  const [variant, setVariant] = useState<RouteTransitionVariant>('initial');
+  const [routeState, setRouteState] = useState<{
+    current: string;
+    variant: RouteTransitionVariant;
+  }>({
+    current: canonicalPath,
+    variant: 'initial',
+  });
 
-  useEffect(() => {
-    const prev = prevPathRef.current;
-    if (prev !== canonicalPath) {
-      setVariant(classifyTransition(prev, canonicalPath));
-      prevPathRef.current = canonicalPath;
-    }
-  }, [canonicalPath]);
+  if (routeState.current !== canonicalPath) {
+    setRouteState({
+      current: canonicalPath,
+      variant: classifyTransition(routeState.current, canonicalPath),
+    });
+  }
+
+  const { variant } = routeState;
+  const reduced = profile === 'reduced';
+  const metrics = getProfileMetrics(profile);
+  const shift = profile === 'adaptive' ? 12 : 18;
+  const rise = profile === 'adaptive' ? 10 : 14;
 
   const initialProps =
     reduced || variant === 'initial'
       ? false
       : variant === 'service-to-service'
-        ? { opacity: 0.92, x: 18 }
+        ? { opacity: 0.92, x: shift }
         : variant === 'overview-detail'
-          ? { opacity: 0.92, scale: 0.99, y: 10 }
-          : { opacity: 0.92, y: 14 };
+          ? { opacity: 0.92, scale: 0.992, y: rise }
+          : { opacity: 0.92, y: rise };
+
+  const dur =
+    variant === 'service-to-service'
+      ? 0.36 * metrics.durationScale
+      : MOTION_DURATION.routeTransition * metrics.durationScale;
 
   return (
     <motion.div
@@ -71,11 +84,7 @@ export function RouteTransition({ children }: { children: React.ReactNode }) {
       transition={
         reduced || variant === 'initial'
           ? { duration: 0 }
-          : {
-              duration:
-                variant === 'service-to-service' ? 0.38 : MOTION_DURATION.routeTransition,
-              ease: MOTION_EASE.expressiveTuple,
-            }
+          : { duration: dur, ease: MOTION_EASE.expressiveTuple }
       }
       className="kbl-route-stage"
     >
@@ -86,7 +95,7 @@ export function RouteTransition({ children }: { children: React.ReactNode }) {
           className="kbl-route-ribbon"
           initial={{ scaleX: 0.15, opacity: 0.95 }}
           animate={{ scaleX: 1, opacity: 0 }}
-          transition={{ duration: 0.55, ease: MOTION_EASE.curtainTuple }}
+          transition={{ duration: 0.52 * metrics.durationScale, ease: MOTION_EASE.curtainTuple }}
         />
       )}
       {children}

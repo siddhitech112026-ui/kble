@@ -8,7 +8,7 @@ export function BusinessAddress({ locale }: { locale: Locale }) {
         href={BUSINESS.mapsUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-start gap-2.5 underline decoration-current/40 underline-offset-4 hover:decoration-current"
+        className="inline-flex items-start gap-2.5 transition-colors hover:text-[#C5A059]"
       >
         <MapPin aria-hidden size={16} className="mt-1 shrink-0" />
         <span>

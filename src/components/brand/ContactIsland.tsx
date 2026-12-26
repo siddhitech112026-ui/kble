@@ -9,7 +9,7 @@ import { BUSINESS, localePath, resolveServiceSlug, type Locale } from '@/config/
 import { SERVICE_DIVISIONS } from '@/content/services';
 import { SITE_CONTENT } from '@/content/site-content';
 import { controlSpring, MOTION_EASE, surfaceSpring } from '@/lib/motion/tokens';
-import { useReducedMotion } from '@/lib/motion/useReducedMotion';
+import { useReducedMotion, useVisualViewport } from '@/lib/motion/useReducedMotion';
 
 export function ContactIsland({ locale }: { locale: Locale }) {
   const path = usePathname();
@@ -22,19 +22,24 @@ export function ContactIsland({ locale }: { locale: Locale }) {
   const toggle = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
+  const vv = useVisualViewport();
   const [size, measure] = useState({ small: 260, large: 364, bar: 58, body: 0 });
 
+  // Measure intrinsic dimensions and clamp cleanly against available visualViewport width & height
   useLayoutEffect(() => {
     const button = toggle.current!;
     const body = panel.current!;
     const label = button.querySelector('span')!;
     function update() {
-      const large = body.offsetWidth;
+      const maxAvailableWidth = Math.max(240, vv.width - 24);
+      const large = Math.min(body.offsetWidth || 364, maxAvailableWidth);
+      const desiredSmall = Math.min(large, Math.max(232, label.offsetWidth + 108));
+      const maxBodyHeight = Math.max(120, vv.height - (button.offsetHeight || 58) - 44);
       measure({
         large,
-        small: Math.min(large, Math.max(250, label.offsetWidth + 116)),
+        small: Math.min(desiredSmall, maxAvailableWidth),
         bar: button.offsetHeight,
-        body: body.offsetHeight,
+        body: Math.min(body.offsetHeight, maxBodyHeight),
       });
     }
     const observer = new ResizeObserver(update);
@@ -42,12 +47,19 @@ export function ContactIsland({ locale }: { locale: Locale }) {
     [body, label].forEach((el) => observer.observe(el));
     update();
     return () => observer.disconnect();
-  }, []);
+  }, [vv.width, vv.height]);
 
   useEffect(() => {
     setOpen(false);
     select(undefined);
   }, [path]);
+
+  // Collapse smoothly when mobile software keyboard opens so focused form fields stay clear
+  useEffect(() => {
+    if (vv.keyboardOpen && open) {
+      setOpen(false);
+    }
+  }, [vv.keyboardOpen, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -86,7 +98,12 @@ export function ContactIsland({ locale }: { locale: Locale }) {
   });
 
   return (
-    <aside className="assist" aria-label={t.heading}>
+    <aside
+      className="assist"
+      aria-label={t.heading}
+      data-keyboard-open={vv.keyboardOpen}
+      inert={vv.keyboardOpen}
+    >
       <motion.div
         className="assist-shell"
         ref={shell}
@@ -95,6 +112,8 @@ export function ContactIsland({ locale }: { locale: Locale }) {
           width: open ? size.large : size.small,
           height: size.bar + (open ? size.body : 0),
           borderRadius: open ? 26 : size.bar / 2,
+          opacity: vv.keyboardOpen ? 0 : 1,
+          y: vv.keyboardOpen ? 16 : 0,
         }}
         transition={reduce ? { duration: 0 } : surfaceSpring}
       >
@@ -104,7 +123,10 @@ export function ContactIsland({ locale }: { locale: Locale }) {
           aria-expanded={open}
           aria-controls="help-actions"
           aria-label={open ? t.collapsedLabel + ' ' + t.closeLabel : undefined}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            if (vv.keyboardOpen) return;
+            setOpen(!open);
+          }}
         >
           <img src="/brand/kbl-emblem.svg" width="35" height="35" alt="" />
           <span>{t.collapsedLabel}</span>
@@ -112,7 +134,7 @@ export function ContactIsland({ locale }: { locale: Locale }) {
             aria-hidden="true"
             animate={{ rotate: open ? 180 : 0 }}
             transition={reduce ? { duration: 0 } : controlSpring}
-            className="inline-flex items-center justify-center"
+            className="inline-flex shrink-0 items-center justify-center"
           >
             <ChevronUp size={24} />
           </motion.div>

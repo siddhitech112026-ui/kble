@@ -3,8 +3,8 @@
 import React, { useRef, type ComponentProps } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
-import { useIsCompactViewport, useReducedMotion } from '@/lib/motion/useReducedMotion';
+import { getProfileMetrics, MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
+import { useMotionProfile } from '@/lib/motion/useReducedMotion';
 import { ensureGsapRegistered, useIsParentOrchestrated } from '@/lib/motion/orchestration';
 
 export type RevealImageVariant = 'portal' | 'curtain' | 'arch' | 'card' | 'subtle';
@@ -12,8 +12,9 @@ export type RevealImageVariant = 'portal' | 'curtain' | 'arch' | 'card' | 'subtl
 export function Photo({
   src,
   alt,
-  sizes = '(max-width:800px) 100vw, 50vw',
+  sizes = '(max-width:767px) 92vw, (max-width:1279px) 46vw, 32vw',
   loading = 'lazy',
+  decoding = 'async',
   ...props
 }: ComponentProps<'img'> & { src: string; alt: string }) {
   const base = src.replace(/\.(jpg|png)$/, '');
@@ -21,8 +22,10 @@ export function Photo({
   return (
     <img
       {...props}
+      draggable={false}
       alt={alt}
       loading={loading}
+      decoding={decoding}
       sizes={sizes}
       width={max}
       height={Math.round((max * 9) / 16)}
@@ -59,31 +62,33 @@ export function RevealImage({
 }) {
   const outerRef = useRef<HTMLDivElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
-  const compact = useIsCompactViewport();
+  const hasPlayedRef = useRef(false);
+  const profile = useMotionProfile();
   const parentOwned = useIsParentOrchestrated(orchestrated);
 
   useGSAP(
     () => {
       const outer = outerRef.current;
       const media = mediaRef.current;
-      if (!outer || !media || reduced || parentOwned) return;
+      if (!outer || !media || profile === 'reduced' || parentOwned || hasPlayedRef.current) return;
 
       ensureGsapRegistered();
+      hasPlayedRef.current = true;
 
+      const metrics = getProfileMetrics(profile);
       const scrollTrigger = triggerOnScroll
         ? {
             trigger: outer,
-            start: 'top 86%',
+            start: 'top 88%',
             once: true,
           }
         : undefined;
 
-      if (compact || variant === 'subtle') {
+      if (variant === 'subtle') {
         const anim = gsap.from(media, {
-          opacity: 0.25,
-          scale: 1.03,
-          duration: MOTION_DURATION.sectionReveal,
+          opacity: 0.35,
+          scale: profile === 'adaptive' ? 1.025 : 1.035,
+          duration: MOTION_DURATION.sectionReveal * metrics.durationScale,
           delay,
           ease: MOTION_EASE.standard,
           clearProps: 'transform,opacity',
@@ -92,25 +97,33 @@ export function RevealImage({
         return () => anim.kill();
       }
 
-      const clipFrom: Record<Exclude<RevealImageVariant, 'subtle'>, string> = {
-        portal: 'inset(8% 4% 8% 4% round 36px)',
-        curtain: 'inset(0% 0% 100% 0% round 24px)',
-        arch: 'inset(14% 8% 0% 8% round 42px)',
-        card: 'inset(100% 0% 0% 0% round 16px)',
-      };
+      const isAdaptive = profile === 'adaptive';
+      const clipFrom: Record<Exclude<RevealImageVariant, 'subtle'>, string> = isAdaptive
+        ? {
+            portal: 'inset(6% 3% 6% 3% round 26px)',
+            curtain: 'inset(0% 0% 85% 0% round 20px)',
+            arch: 'inset(10% 6% 0% 6% round 28px)',
+            card: 'inset(80% 0% 0% 0% round 14px)',
+          }
+        : {
+            portal: 'inset(8% 4% 8% 4% round 36px)',
+            curtain: 'inset(0% 0% 100% 0% round 24px)',
+            arch: 'inset(14% 8% 0% 8% round 42px)',
+            card: 'inset(100% 0% 0% 0% round 16px)',
+          };
 
       const anim = gsap.fromTo(
         media,
         {
           clipPath: clipFrom[variant],
-          scale: variant === 'card' ? 1.04 : 1.065,
-          opacity: 0.35,
+          scale: isAdaptive ? 1.04 : variant === 'card' ? 1.04 : 1.065,
+          opacity: 0.45,
         },
         {
           clipPath: 'inset(0% 0% 0% 0% round 0px)',
           scale: 1,
           opacity: 1,
-          duration: MOTION_DURATION.imageReveal,
+          duration: MOTION_DURATION.imageReveal * metrics.durationScale,
           delay,
           ease: MOTION_EASE.entrance,
           clearProps: 'clipPath,transform,opacity',
@@ -123,7 +136,7 @@ export function RevealImage({
     {
       scope: outerRef,
       revertOnUpdate: true,
-      dependencies: [variant, triggerOnScroll, delay, reduced, compact, parentOwned],
+      dependencies: [variant, triggerOnScroll, delay, profile, parentOwned],
     },
   );
 
@@ -140,6 +153,7 @@ export function RevealImage({
           alt={alt}
           sizes={sizes}
           loading={priority ? 'eager' : 'lazy'}
+          decoding={priority ? 'sync' : 'async'}
           fetchPriority={priority ? 'high' : undefined}
         />
       </div>

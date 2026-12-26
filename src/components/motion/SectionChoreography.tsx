@@ -3,8 +3,8 @@
 import React, { useRef } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { MOTION_DISTANCE, MOTION_DURATION, MOTION_EASE, MOTION_STAGGER } from '@/lib/motion/tokens';
-import { useIsCompactViewport, useReducedMotion } from '@/lib/motion/useReducedMotion';
+import { getProfileMetrics, MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
+import { useMotionProfile } from '@/lib/motion/useReducedMotion';
 import { ensureGsapRegistered, OrchestrationProvider } from '@/lib/motion/orchestration';
 
 /**
@@ -31,15 +31,19 @@ export function SectionChoreography({
   isKannada?: boolean;
 }) {
   const ref = useRef<HTMLElement | null>(null);
-  const reduced = useReducedMotion();
-  const compact = useIsCompactViewport();
+  const hasPlayedRef = useRef(false);
+  const profile = useMotionProfile();
 
   useGSAP(
     () => {
       const root = ref.current;
-      if (!root || reduced) return;
+      if (!root || profile === 'reduced' || hasPlayedRef.current) return;
 
       ensureGsapRegistered();
+      hasPlayedRef.current = true;
+
+      const metrics = getProfileMetrics(profile);
+      const isAdaptive = profile === 'adaptive';
 
       const frame = root.querySelectorAll('[data-choreo="frame"]');
       const images = root.querySelectorAll('[data-choreo="image"] .kbl-reveal-media');
@@ -54,7 +58,7 @@ export function SectionChoreography({
         scrollTrigger: triggerOnScroll
           ? {
               trigger: root,
-              start: 'top 84%',
+              start: 'top 86%',
               once: true,
             }
           : undefined,
@@ -68,49 +72,42 @@ export function SectionChoreography({
           {
             scaleX: 0,
             transformOrigin: 'left center',
-            duration: MOTION_DURATION.interaction,
+            duration: MOTION_DURATION.interaction * metrics.durationScale,
             clearProps: 'transform',
           },
           pos,
         );
-        pos += 0.06;
+        pos += 0.05;
       }
 
       if (images.length) {
-        if (compact) {
-          tl.from(
-            images,
-            {
-              opacity: 0.25,
-              scale: 1.03,
-              duration: MOTION_DURATION.sectionReveal,
-              clearProps: 'transform,opacity',
-            },
-            pos,
-          );
-        } else {
-          tl.fromTo(
-            images,
-            { clipPath: 'inset(6% 4% 6% 4% round 28px)', scale: 1.055, opacity: 0.35 },
-            {
-              clipPath: 'inset(0% 0% 0% 0% round 0px)',
-              scale: 1,
-              opacity: 1,
-              duration: MOTION_DURATION.imageReveal,
-              clearProps: 'clipPath,transform,opacity',
-            },
-            pos,
-          );
-        }
+        tl.fromTo(
+          images,
+          {
+            clipPath: isAdaptive
+              ? 'inset(5% 3% 5% 3% round 22px)'
+              : 'inset(6% 4% 6% 4% round 28px)',
+            scale: isAdaptive ? 1.04 : 1.055,
+            opacity: 0.45,
+          },
+          {
+            clipPath: 'inset(0% 0% 0% 0% round 0px)',
+            scale: 1,
+            opacity: 1,
+            duration: MOTION_DURATION.imageReveal * metrics.durationScale,
+            clearProps: 'clipPath,transform,opacity',
+          },
+          pos,
+        );
       }
 
       if (eyebrow.length) {
         tl.from(
           eyebrow,
           {
-            x: compact ? 0 : -12,
-            y: compact ? 8 : 0,
-            duration: MOTION_DURATION.interaction,
+            x: isAdaptive ? 0 : -metrics.subtle,
+            y: isAdaptive ? metrics.subtle : 0,
+            duration: MOTION_DURATION.interaction * metrics.durationScale,
             clearProps: 'transform',
           },
           pos + 0.04,
@@ -121,12 +118,12 @@ export function SectionChoreography({
         tl.from(
           heading,
           {
-            y: isKannada ? MOTION_DISTANCE.subtle : MOTION_DISTANCE.reveal,
-            duration: MOTION_DURATION.sectionReveal,
-            stagger: MOTION_STAGGER.tight,
+            y: isKannada ? metrics.subtle : metrics.reveal,
+            duration: MOTION_DURATION.sectionReveal * metrics.durationScale,
+            stagger: metrics.staggerTight,
             clearProps: 'transform',
           },
-          pos + 0.1,
+          pos + 0.08,
         );
       }
 
@@ -134,12 +131,12 @@ export function SectionChoreography({
         tl.from(
           body,
           {
-            y: MOTION_DISTANCE.subtle,
-            duration: MOTION_DURATION.sectionReveal,
-            stagger: MOTION_STAGGER.tight,
+            y: metrics.subtle,
+            duration: MOTION_DURATION.sectionReveal * metrics.durationScale,
+            stagger: metrics.staggerTight,
             clearProps: 'transform',
           },
-          pos + 0.18,
+          pos + 0.14,
         );
       }
 
@@ -147,12 +144,12 @@ export function SectionChoreography({
         tl.from(
           cta,
           {
-            y: 10,
-            duration: MOTION_DURATION.interaction,
-            stagger: MOTION_STAGGER.tight,
+            y: metrics.subtle,
+            duration: MOTION_DURATION.interaction * metrics.durationScale,
+            stagger: metrics.staggerTight,
             clearProps: 'transform',
           },
-          pos + 0.24,
+          pos + 0.2,
         );
       }
 
@@ -160,12 +157,12 @@ export function SectionChoreography({
         tl.from(
           items,
           {
-            y: compact ? 10 : MOTION_DISTANCE.reveal,
-            duration: MOTION_DURATION.sectionReveal,
-            stagger: MOTION_STAGGER.normal,
+            y: metrics.reveal,
+            duration: MOTION_DURATION.sectionReveal * metrics.durationScale,
+            stagger: metrics.staggerNormal,
             clearProps: 'transform',
           },
-          pos + 0.16,
+          pos + 0.14,
         );
       }
 
@@ -176,12 +173,12 @@ export function SectionChoreography({
     {
       scope: ref,
       revertOnUpdate: true,
-      dependencies: [reduced, compact, triggerOnScroll, isKannada],
+      dependencies: [profile, triggerOnScroll, isKannada],
     },
   );
 
   return (
-    <OrchestrationProvider active={!reduced}>
+    <OrchestrationProvider active={profile !== 'reduced'}>
       <Tag ref={ref as React.Ref<never>} className={className}>
         {children}
       </Tag>

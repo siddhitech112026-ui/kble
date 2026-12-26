@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -18,6 +18,8 @@ import { useReducedMotion } from '@/lib/motion/useReducedMotion';
 import { Photo } from '../motion/RevealImage';
 import { Language } from './Language';
 
+const FALLBACK_ORIGIN_CLIP = 'inset(14px 18px calc(100% - 62px) calc(100% - 62px) round 28px)';
+
 export function Header({ locale }: { locale: Locale }) {
   const path = switchLocalePath(usePathname(), 'en');
   const t = SITE_CONTENT[locale].nav;
@@ -29,11 +31,16 @@ export function Header({ locale }: { locale: Locale }) {
   const [directory, list] = useState(false);
   const [preview, select] = useState(0);
   const [closing, close] = useState(false);
+  const [megaOpened, setMegaOpened] = useState(false);
+  const [navOverflow, setNavOverflow] = useState(false);
+  const [sheetOriginClip, setSheetOriginClip] = useState(FALLBACK_ORIGIN_CLIP);
 
+  const islandsRef = useRef<HTMLDivElement>(null);
   const nav = useRef<HTMLElement>(null);
   const services = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const lastMeasuredWidth = useRef(0);
   const reduce = useReducedMotion();
 
   const spring = reduce ? { duration: 0 } : surfaceSpring;
@@ -45,6 +52,74 @@ export function Header({ locale }: { locale: Locale }) {
     list(false);
     close(false);
   }, [path]);
+
+  useEffect(() => {
+    if (mega) setMegaOpened(true);
+  }, [mega]);
+
+  // Measure symmetric 3-island Split Island fit at 1024px+ in both EN & KN;
+  // fall back cleanly to extended tablet compact navigation whenever symmetric grid cannot fit.
+  const triedExpandKeyRef = useRef('');
+
+  useEffect(() => {
+    let active = true;
+    document.fonts?.ready
+      .then(() => {
+        if (!active) return;
+        triedExpandKeyRef.current = '';
+        if (window.innerWidth >= 1024) {
+          setNavOverflow((prev) => (prev ? false : prev));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [locale]);
+
+  useLayoutEffect(() => {
+    function measureFit() {
+      const w = window.innerWidth;
+      lastMeasuredWidth.current = w;
+      if (w < 1024) {
+        setNavOverflow(true);
+        return;
+      }
+      const key = `${locale}:${w}`;
+      const el = islandsRef.current;
+      const central = nav.current;
+      const brand = el?.querySelector<HTMLElement>('.brand');
+      const actions = el?.querySelector<HTMLElement>('.actions');
+      if (!el || !central || !brand || !actions) return;
+
+      if (navOverflow) {
+        if (triedExpandKeyRef.current !== key) {
+          triedExpandKeyRef.current = key;
+          setNavOverflow(false);
+        }
+        return;
+      }
+
+      triedExpandKeyRef.current = key;
+      const outerMax = Math.max(brand.offsetWidth, actions.offsetWidth);
+      const gridTotal = outerMax * 2 + central.offsetWidth + 32;
+      if (gridTotal > w || el.scrollWidth > w - 8) {
+        setNavOverflow(true);
+      }
+    }
+
+    measureFit();
+
+    function handleResize() {
+      const w = window.innerWidth;
+      if (w !== lastMeasuredWidth.current) {
+        measureFit();
+      }
+    }
+
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => window.removeEventListener('resize', handleResize);
+  }, [locale, navOverflow]);
 
   useEffect(() => {
     let current = small;
@@ -61,7 +136,7 @@ export function Header({ locale }: { locale: Locale }) {
     }
     scroll();
     window.addEventListener('scroll', scroll, { passive: true });
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', resize, { passive: true });
     return () => {
       window.removeEventListener('scroll', scroll);
       window.removeEventListener('resize', resize);
@@ -133,14 +208,37 @@ export function Header({ locale }: { locale: Locale }) {
     </Link>
   );
 
+  const openMobileMenu = () => {
+    const btn = opener.current;
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      const top = Math.max(0, Math.round(r.top));
+      const right = Math.max(0, Math.round(window.innerWidth - r.right));
+      const bottom = Math.max(0, Math.round(window.innerHeight - r.bottom));
+      const left = Math.max(0, Math.round(r.left));
+      setSheetOriginClip(`inset(${top}px ${right}px ${bottom}px ${left}px round 24px)`);
+    } else {
+      setSheetOriginClip(FALLBACK_ORIGIN_CLIP);
+    }
+    list(false);
+    close(false);
+    expand(true);
+  };
+
   const dismiss = () => {
     if (reduce) expand(false);
     else close(true);
   };
 
   return (
-    <motion.header layoutRoot className="mast" data-small={small}>
+    <motion.header
+      layoutRoot
+      className="mast"
+      data-small={small}
+      data-compact-nav={navOverflow}
+    >
       <motion.div
+        ref={islandsRef}
         initial={false}
         animate={{ y: small ? -8 : 0 }}
         transition={spring}
@@ -261,7 +359,9 @@ export function Header({ locale }: { locale: Locale }) {
                         : { duration: 0.2, ease: MOTION_EASE.expressiveTuple }
                     }
                   >
-                    <Photo sizes="300px" src={service.image} alt={service.imageAlt[locale]} />
+                    {megaOpened && (
+                      <Photo sizes="300px" src={service.image} alt={service.imageAlt[locale]} />
+                    )}
                     <h2>{service.name[locale]}</h2>
                     <p>{service.desc[locale]}</p>
                     <Link href={href('/services/' + service.slug)} onClick={() => show(false)}>
@@ -286,15 +386,12 @@ export function Header({ locale }: { locale: Locale }) {
           {action}
           <button
             type="button"
+            className="menu-trigger"
             ref={opener}
             aria-expanded={mobile}
             aria-controls="mobile"
             aria-label={t.menuOpenLabel}
-            onClick={() => {
-              list(false);
-              close(false);
-              expand(true);
-            }}
+            onClick={openMobileMenu}
           >
             <Menu />
           </button>
@@ -313,15 +410,9 @@ export function Header({ locale }: { locale: Locale }) {
         {mobile && (
           <motion.div
             className="mobile-sheet"
-            initial={
-              reduce
-                ? false
-                : { clipPath: 'inset(14px 18px calc(100% - 62px) calc(100% - 62px) round 28px)' }
-            }
+            initial={reduce ? false : { clipPath: sheetOriginClip }}
             animate={{
-              clipPath: closing
-                ? 'inset(14px 18px calc(100% - 62px) calc(100% - 62px) round 28px)'
-                : 'inset(0% 0% 0% 0% round 0px)',
+              clipPath: closing ? sheetOriginClip : 'inset(0px 0px 0px 0px round 0px)',
             }}
             transition={
               reduce

@@ -3,8 +3,8 @@
 import React, { useRef } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { MOTION_DISTANCE, MOTION_DURATION, MOTION_EASE, MOTION_STAGGER } from '@/lib/motion/tokens';
-import { useIsCompactViewport, useReducedMotion } from '@/lib/motion/useReducedMotion';
+import { getProfileMetrics, MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
+import { useMotionProfile } from '@/lib/motion/useReducedMotion';
 import { ensureGsapRegistered, useIsParentOrchestrated } from '@/lib/motion/orchestration';
 
 export type ScrollRevealVariant =
@@ -43,34 +43,35 @@ export function ScrollReveal({
   triggerStart = 'top 86%',
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const reducedMotion = useReducedMotion();
-  const compact = useIsCompactViewport();
+  const hasPlayedRef = useRef(false);
+  const profile = useMotionProfile();
   const parentOwned = useIsParentOrchestrated(orchestrated);
   const mode = variant ?? direction;
 
   useGSAP(
     () => {
       const el = ref.current;
-      if (!el || reducedMotion || parentOwned) return;
+      if (!el || profile === 'reduced' || parentOwned || hasPlayedRef.current) return;
 
       ensureGsapRegistered();
 
       const targets = staggerChildren ? el.querySelectorAll(staggerChildren) : el;
       if (staggerChildren && (targets as NodeListOf<Element>).length === 0) return;
 
-      const dist = compact ? MOTION_DISTANCE.subtle : MOTION_DISTANCE.reveal;
+      hasPlayedRef.current = true;
+      const metrics = getProfileMetrics(profile);
+      const isAdaptive = profile === 'adaptive';
+      const dist = metrics.reveal;
+
       const fromVars: gsap.TweenVars = {
         duration:
-          mode === 'line'
-            ? MOTION_DURATION.sectionReveal
-            : mode === 'editorial'
-              ? MOTION_DURATION.textReveal
-              : MOTION_DURATION.sectionReveal,
+          (mode === 'editorial' ? MOTION_DURATION.textReveal : MOTION_DURATION.sectionReveal) *
+          metrics.durationScale,
         delay,
         stagger: staggerChildren
           ? mode === 'editorial'
-            ? MOTION_STAGGER.expressive
-            : MOTION_STAGGER.normal
+            ? metrics.staggerNormal
+            : metrics.staggerTight
           : 0,
         ease: mode === 'editorial' ? MOTION_EASE.entrance : MOTION_EASE.standard,
         clearProps: 'transform,clipPath',
@@ -84,21 +85,19 @@ export function ScrollReveal({
       if (mode === 'up' || mode === 'rise' || mode === 'group' || mode === 'stagger') {
         fromVars.y = dist;
       } else if (mode === 'left' || mode === 'directional-left') {
-        fromVars.x = compact ? 0 : -dist;
-        if (compact) fromVars.y = dist;
+        fromVars.x = isAdaptive ? -metrics.subtle : -dist;
       } else if (mode === 'right' || mode === 'directional-right') {
-        fromVars.x = compact ? 0 : dist;
-        if (compact) fromVars.y = dist;
+        fromVars.x = isAdaptive ? metrics.subtle : dist;
       } else if (mode === 'scale') {
-        fromVars.scale = 0.965;
+        fromVars.scale = isAdaptive ? 0.975 : 0.965;
       } else if (mode === 'editorial') {
         fromVars.y = dist;
         fromVars.scale = 0.985;
       } else if (mode === 'mask') {
-        fromVars.clipPath = compact
-          ? undefined
+        fromVars.clipPath = isAdaptive
+          ? 'inset(0% 0% 80% 0%)'
           : 'inset(0% 0% 100% 0%)';
-        fromVars.y = compact ? dist : 10;
+        fromVars.y = metrics.subtle;
       } else if (mode === 'line') {
         fromVars.scaleX = 0;
         fromVars.transformOrigin = 'left center';
@@ -110,7 +109,7 @@ export function ScrollReveal({
     {
       scope: ref,
       revertOnUpdate: true,
-      dependencies: [delay, mode, reducedMotion, compact, staggerChildren, parentOwned, triggerStart],
+      dependencies: [delay, mode, profile, staggerChildren, parentOwned, triggerStart],
     },
   );
 

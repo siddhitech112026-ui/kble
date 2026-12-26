@@ -2,8 +2,9 @@
 
 import { BusinessAddress } from '@/components/brand/BusinessAddress';
 import React from 'react';
-import { ArrowUpRight, Phone } from 'lucide-react';
-import { BUSINESS, localePath, type Locale, type ServiceSlug } from '@/config/business';
+import { ArrowUpRight } from 'lucide-react';
+import { contactLinks } from '@/components/brand/contactLinks';
+import { localePath, type Locale, type ServiceSlug } from '@/config/business';
 import { getServiceBySlug, SERVICE_DIVISIONS } from '@/content/services';
 import { SITE_CONTENT } from '@/content/site-content';
 import { AnimatedLink } from '@/components/motion/AnimatedLink';
@@ -65,7 +66,7 @@ export function AboutPageView({ locale }: { locale: Locale }) {
 
   return (
     <>
-      <section className="page-heading bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
+      <section className="page-heading kbl-inner-hero kbl-inner-hero-dark bg-[#101827] text-[#FAF8F3]">
         <SectionChoreography
           triggerOnScroll={false}
           isKannada={isKannada}
@@ -93,16 +94,17 @@ export function AboutPageView({ locale }: { locale: Locale }) {
         </SectionChoreography>
       </section>
 
-      <section className="bg-[#FAF8F3] py-20 sm:py-24">
+      <section className="kbl-section-pad bg-[#FAF8F3]">
         <SectionChoreography
           isKannada={isKannada}
-          className="mx-auto grid max-w-[1440px] gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:px-12"
+          className="mx-auto grid max-w-[1440px] gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:px-12"
         >
           <div className="lg:col-span-6">
             <RevealImage
               src="/images/finance.jpg"
               alt={SERVICE_DIVISIONS[3].imageAlt[locale]}
               aspectClass="aspect-[16/11]"
+              sizes="(max-width: 1023px) 92vw, 46vw"
               variant="arch"
               goldFrame
             />
@@ -146,7 +148,7 @@ export function ServicesOverviewView({ locale }: { locale: Locale }) {
 
   return (
     <>
-      <section className="page-heading bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
+      <section className="page-heading kbl-inner-hero kbl-inner-hero-dark bg-[#101827] text-[#FAF8F3]">
         <SectionChoreography
           triggerOnScroll={false}
           isKannada={isKannada}
@@ -174,20 +176,21 @@ export function ServicesOverviewView({ locale }: { locale: Locale }) {
         </SectionChoreography>
       </section>
 
-      <section className="bg-[#FAF8F3] py-20 sm:py-24">
-        <div className="mx-auto max-w-[1440px] space-y-16 px-5 sm:px-8 lg:px-12">
+      <section className="kbl-section-pad bg-[#FAF8F3]">
+        <div className="mx-auto max-w-[1440px] space-y-12 px-5 sm:space-y-16 sm:px-8 lg:px-12">
           {SERVICE_DIVISIONS.map((service, idx) => (
             <SectionChoreography
               key={service.slug}
               as="article"
               isKannada={isKannada}
-              className="grid items-center gap-10 border-t border-[#101827]/15 pt-12 lg:grid-cols-12"
+              className="grid items-center gap-8 border-t border-[#101827]/15 pt-10 sm:gap-10 sm:pt-12 lg:grid-cols-12"
             >
               <div className={`lg:col-span-6 ${idx % 2 === 1 ? 'lg:order-2' : ''}`}>
                 <RevealImage
                   src={service.image}
                   alt={service.imageAlt[locale]}
                   aspectClass="aspect-[16/10]"
+                  sizes="(max-width: 1023px) 92vw, 46vw"
                   variant={idx % 2 === 0 ? 'curtain' : 'arch'}
                 />
               </div>
@@ -229,7 +232,7 @@ export function ServicesOverviewView({ locale }: { locale: Locale }) {
                   </MotionButton>
                   <AnimatedLink
                     href={`${localePath(locale, '/enquiry')}?service=${encodeURIComponent(service.slug)}`}
-                    underline
+                    variant="text"
                     className="text-xs font-bold uppercase tracking-[0.14em] text-[#795922]"
                   >
                     {content.nav.cta}
@@ -255,7 +258,7 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
   return (
     <>
       {/* Editorial Division Hero */}
-      <section className="bg-[#090F1A] py-16 text-[#FAF8F3] sm:py-20 lg:py-24">
+      <section className="kbl-inner-hero kbl-inner-hero-dark bg-[#090F1A] text-[#FAF8F3]">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <nav
             aria-label={locale === 'kn' ? 'ಪುಟದ ಮಾರ್ಗ' : 'Breadcrumb'}
@@ -317,6 +320,7 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
                 alt={service.imageAlt[locale]}
                 priority
                 aspectClass="aspect-[16/10]"
+                sizes="(max-width: 1023px) 92vw, 46vw"
                 variant={profile.imageVariant}
                 goldFrame={profile.goldFrame}
                 className="service-portrait"
@@ -327,7 +331,7 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
       </section>
 
       {/* Explanation + Advertised Subservices */}
-      <section className="bg-[#FAF8F3] py-20 sm:py-24">
+      <section className="kbl-section-pad bg-[#FAF8F3]">
         <div className="mx-auto grid max-w-[1440px] gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:px-12">
           <SectionChoreography className="lg:col-span-6" isKannada={isKannada}>
             <Eyebrow choreo="eyebrow">{d.howWeHelpEyebrow}</Eyebrow>
@@ -389,7 +393,7 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
       </section>
 
       {/* Process */}
-      <section className="border-t border-[#101827]/10 bg-[#E9E4DA]/55 py-20 sm:py-24">
+      <section className="kbl-section-pad border-t border-[#101827]/10 bg-[#E9E4DA]/55">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <SectionChoreography isKannada={isKannada}>
             <Eyebrow choreo="eyebrow">{d.processEyebrow}</Eyebrow>
@@ -403,7 +407,7 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
       </section>
 
       {/* Division FAQ */}
-      <section className="bg-[#FAF8F3] py-20">
+      <section className="kbl-section-pad bg-[#FAF8F3]">
         <div className="mx-auto grid max-w-[1440px] gap-10 px-5 sm:px-8 lg:grid-cols-12 lg:px-12">
           <div className="lg:col-span-4">
             <RevealText
@@ -422,7 +426,7 @@ export function ServiceDetailView({ locale, slug }: { locale: Locale; slug: Serv
       </section>
 
       {/* Related Divisions */}
-      <section className="border-t border-[#101827]/12 bg-[#E9E4DA]/60 py-20">
+      <section className="kbl-section-pad border-t border-[#101827]/12 bg-[#E9E4DA]/60">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <Eyebrow>{d.relatedEyebrow}</Eyebrow>
           <RevealText
@@ -468,7 +472,7 @@ export function WhoWeServeView({ locale }: { locale: Locale }) {
 
   return (
     <>
-      <section className="page-heading bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
+      <section className="page-heading kbl-inner-hero kbl-inner-hero-dark bg-[#101827] text-[#FAF8F3]">
         <SectionChoreography
           triggerOnScroll={false}
           isKannada={isKannada}
@@ -498,7 +502,7 @@ export function WhoWeServeView({ locale }: { locale: Locale }) {
         </SectionChoreography>
       </section>
 
-      <section className="bg-[#FAF8F3] py-20 sm:py-24">
+      <section className="kbl-section-pad bg-[#FAF8F3]">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <ScrollReveal
             variant="editorial"
@@ -550,7 +554,7 @@ export function ProcessPageView({ locale }: { locale: Locale }) {
 
   return (
     <>
-      <section className="page-heading bg-[#101827] py-20 text-[#FAF8F3] sm:py-24">
+      <section className="page-heading kbl-inner-hero kbl-inner-hero-dark bg-[#101827] text-[#FAF8F3]">
         <SectionChoreography
           triggerOnScroll={false}
           isKannada={isKannada}
@@ -580,7 +584,7 @@ export function ProcessPageView({ locale }: { locale: Locale }) {
         </SectionChoreography>
       </section>
 
-      <section className="bg-[#FAF8F3] py-20 sm:py-24">
+      <section className="kbl-section-pad bg-[#FAF8F3]">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
           <ProcessTimeline stages={p.stages} detailed />
           <ScrollReveal variant="rise">
@@ -610,9 +614,9 @@ export function ContactPageView({ locale }: { locale: Locale }) {
   const isKannada = locale === 'kn';
 
   return (
-    <section className="bg-[#FAF8F3] py-20 sm:py-24">
+    <section className="kbl-inner-hero bg-[#FAF8F3]">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-        <div className="grid gap-12 lg:grid-cols-12">
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
           <SectionChoreography triggerOnScroll={false} isKannada={isKannada} className="lg:col-span-6">
             <Eyebrow choreo="eyebrow">{c.eyebrow}</Eyebrow>
             <RevealText
@@ -634,15 +638,15 @@ export function ContactPageView({ locale }: { locale: Locale }) {
                 {c.directContactLabel}
               </p>
               <div className="mt-4 divide-y divide-[#101827]/10">
-                {BUSINESS.phones.map((phone) => (
+                {contactLinks.map(({ href, display, Icon }) => (
                   <a
-                    key={phone.display}
-                    href={phone.href}
+                    key={display}
+                    href={href}
                     className="group flex items-center justify-between py-3.5 text-base font-bold text-[#101827] transition-colors hover:text-[#B51F32]"
                   >
                     <span className="inline-flex items-center gap-3">
-                      <Phone className="h-4 w-4 text-[#795922] transition-transform duration-200 group-hover:scale-110" />
-                      <span>{phone.display}</span>
+                      <Icon className="h-4 w-4 text-[#795922] transition-transform duration-200 group-hover:scale-110" />
+                      <span>{display}</span>
                     </span>
                     <ArrowUpRight className="h-4 w-4 text-[#795922] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </a>
@@ -668,7 +672,7 @@ export function EnquiryPageView({ locale }: { locale: Locale }) {
   const isKannada = locale === 'kn';
 
   return (
-    <section className="bg-[#FAF8F3] py-20 sm:py-24">
+    <section className="kbl-inner-hero bg-[#FAF8F3]">
       <div className="mx-auto max-w-4xl px-5 sm:px-8">
         <SectionChoreography triggerOnScroll={false} isKannada={isKannada}>
           <Eyebrow choreo="eyebrow">{e.eyebrow}</Eyebrow>
@@ -703,7 +707,7 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
   const isKannada = locale === 'kn';
 
   return (
-    <section className="bg-[#FAF8F3] py-20 sm:py-24">
+    <section className="kbl-inner-hero bg-[#FAF8F3]">
       <div className="mx-auto max-w-4xl px-5 sm:px-8">
         <SectionChoreography triggerOnScroll={false} isKannada={isKannada}>
           <Eyebrow choreo="eyebrow">{p.eyebrow}</Eyebrow>
@@ -747,7 +751,7 @@ export function NotFoundView({ locale }: { locale: Locale }) {
   const isKannada = locale === 'kn';
 
   return (
-    <section className="bg-[#FAF8F3] py-28 text-center">
+    <section className="kbl-inner-hero bg-[#FAF8F3] text-center">
       <SectionChoreography
         triggerOnScroll={false}
         isKannada={isKannada}

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { AnchorHTMLAttributes } from 'react';
 
-export type AnimatedLinkVariant = 'underline' | 'arrow' | 'accent' | 'pill' | 'plain';
+export type AnimatedLinkVariant = 'underline' | 'text' | 'arrow' | 'accent' | 'pill' | 'plain';
 
 export function AnimatedLink({
   href,
@@ -17,15 +17,17 @@ export function AnimatedLink({
   const isInternalRoute =
     href.startsWith('/') && !href.startsWith('//') && !rest.download && !href.startsWith('#');
   const Tag = isInternalRoute ? Link : 'a';
-  const resolvedVariant = variant ?? (underline ? 'underline' : 'plain');
+  const resolved = variant ?? (underline ? 'underline' : 'plain');
   const variantClass =
-    resolvedVariant === 'underline'
+    resolved === 'underline'
       ? 'kbl-underline-link'
-      : resolvedVariant === 'arrow'
-        ? 'kbl-arrow-link'
-        : resolvedVariant === 'accent'
-          ? 'kbl-accent-link'
-          : '';
+      : resolved === 'text'
+        ? 'kbl-text-link'
+        : resolved === 'arrow'
+          ? 'kbl-arrow-link'
+          : resolved === 'accent'
+            ? 'kbl-accent-link'
+            : '';
 
   return (
     <Tag
