@@ -987,7 +987,10 @@ main a.inline-flex:not([class*='bg-']) {
   }
 }
 /* Unified Regal Flow 5.0 Button System */
-.kbl-btn {
+.kbl-btn,
+.kbl-btn-primary,
+.kbl-btn-secondary,
+.kbl-btn-outline {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -1004,6 +1007,7 @@ main a.inline-flex:not([class*='bg-']) {
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   z-index: -1;
   transform-origin: left center;
   transform: scaleX(0);
@@ -1029,7 +1033,7 @@ main a.inline-flex:not([class*='bg-']) {
     border-color: var(--gold);
   }
 }
-.kbl-btn:active {
+:is(.kbl-btn, .kbl-btn-primary, .kbl-btn-secondary, .kbl-btn-outline):active {
   transform: scale(0.975);
 }
 .kbl-form-control {

@@ -258,6 +258,12 @@ async function labels(p) {
       }
       if (texts.length !== 1 || el.querySelector('.kbl-roll'))
         return 'copies ' + el.outerHTML.slice(0, 100);
+      if (el.matches('.kbl-btn-primary,.kbl-btn-secondary,.kbl-btn-outline')) {
+        const s = getComputedStyle(el);
+        if (s.position !== 'relative' || s.overflow !== 'hidden') {
+          return 'uncontained-fill ' + el.outerHTML.slice(0, 100);
+        }
+      }
     });
     check(!error, p.url(), error);
   }
