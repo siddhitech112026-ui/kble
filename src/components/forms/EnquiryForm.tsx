@@ -1,14 +1,17 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowUpRight, Check, Copy, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, Check, CheckCircle2, Copy, RotateCcw } from 'lucide-react';
 import { BUSINESS, resolveServiceSlug, type Locale } from '@/config/business';
 import { SERVICE_DIVISIONS } from '@/content/services';
 import { SITE_CONTENT } from '@/content/site-content';
+import { controlSpring, MOTION_DURATION, MOTION_EASE, tileSpring } from '@/lib/motion/tokens';
+import { useReducedMotion } from '@/lib/motion/useReducedMotion';
 
 export function EnquiryForm(props: { locale: Locale }) {
   return (
@@ -17,9 +20,35 @@ export function EnquiryForm(props: { locale: Locale }) {
     </React.Suspense>
   );
 }
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  const reduced = useReducedMotion();
+  return (
+    <AnimatePresence initial={false}>
+      {message && (
+        <motion.p
+          key={id}
+          id={id}
+          role="alert"
+          initial={reduced ? false : { opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+          transition={
+            reduced ? { duration: 0 } : { duration: 0.2, ease: MOTION_EASE.expressiveTuple }
+          }
+          className="mt-1.5 text-xs font-medium text-[#B51F32]"
+        >
+          {message}
+        </motion.p>
+      )}
+    </AnimatePresence>
+  );
+}
+
 function LocalForm({ locale }: { locale: Locale }) {
   const content = SITE_CONTENT[locale];
   const f = content.enquiryPage;
+  const reduced = useReducedMotion();
 
   const raw = useSearchParams().get('service') || '';
   const selected =
@@ -30,7 +59,10 @@ function LocalForm({ locale }: { locale: Locale }) {
           (s) => s.name.en.toLowerCase() === raw.toLowerCase() || s.name.kn === raw,
         )?.slug ??
         '');
-  const limit = locale === 'en' ? 'Please shorten this entry.' : 'ದಯವಿಟ್ಟು ಈ ಮಾಹಿತಿಯನ್ನು ಸಂಕ್ಷಿಪ್ತಗೊಳಿಸಿ.';
+
+  const limit =
+    locale === 'en' ? 'Please shorten this entry.' : 'ದಯವಿಟ್ಟು ಈ ಮಾಹಿತಿಯನ್ನು ಸಂಕ್ಷಿಪ್ತಗೊಳಿಸಿ.';
+
   const schema = useMemo(
     () =>
       z.object({
@@ -98,6 +130,7 @@ function LocalForm({ locale }: { locale: Locale }) {
     setPreparedSummary('');
     window.dispatchEvent(new Event('kbl-selection'));
   }, [selected, setValue]);
+
   function updateService(value: string) {
     const url = new URL(location.href);
     if (value) url.searchParams.set('service', value);
@@ -134,7 +167,7 @@ function LocalForm({ locale }: { locale: Locale }) {
   };
 
   const inputClass =
-    'mt-2 block w-full border border-[#101827]/20 bg-white px-4 py-3 text-sm text-[#101827] placeholder:text-[#475569]/60 focus:border-[#C5A059] focus:outline-none';
+    'kbl-form-control mt-2 block w-full border border-[#101827]/20 bg-white px-4 py-3 text-sm text-[#101827] placeholder:text-[#475569]/60 focus:border-[#C5A059] focus:outline-none';
 
   return (
     <div className="mt-10">
@@ -163,11 +196,7 @@ function LocalForm({ locale }: { locale: Locale }) {
               aria-describedby={errors.name ? 'error-name' : undefined}
               aria-invalid={!!errors.name}
             />
-            {errors.name && (
-              <p id="error-name" role="alert" className="mt-1.5 text-xs font-medium text-[#B51F32]">
-                {errors.name.message}
-              </p>
-            )}
+            <FieldError id="error-name" message={errors.name?.message} />
           </div>
 
           <div>
@@ -189,15 +218,7 @@ function LocalForm({ locale }: { locale: Locale }) {
               aria-describedby={errors.mobile ? 'error-mobile' : undefined}
               aria-invalid={!!errors.mobile}
             />
-            {errors.mobile && (
-              <p
-                id="error-mobile"
-                role="alert"
-                className="mt-1.5 text-xs font-medium text-[#B51F32]"
-              >
-                {errors.mobile.message}
-              </p>
-            )}
+            <FieldError id="error-mobile" message={errors.mobile?.message} />
           </div>
 
           <div>
@@ -218,15 +239,7 @@ function LocalForm({ locale }: { locale: Locale }) {
               aria-describedby={errors.email ? 'error-email' : undefined}
               aria-invalid={!!errors.email}
             />
-            {errors.email && (
-              <p
-                id="error-email"
-                role="alert"
-                className="mt-1.5 text-xs font-medium text-[#B51F32]"
-              >
-                {errors.email.message}
-              </p>
-            )}
+            <FieldError id="error-email" message={errors.email?.message} />
           </div>
 
           <div>
@@ -251,15 +264,7 @@ function LocalForm({ locale }: { locale: Locale }) {
               ))}
               <option value="multiple">{f.fields.multipleServicesOption}</option>
             </select>
-            {errors.service && (
-              <p
-                id="error-service"
-                role="alert"
-                className="mt-1.5 text-xs font-medium text-[#B51F32]"
-              >
-                {errors.service.message}
-              </p>
-            )}
+            <FieldError id="error-service" message={errors.service?.message} />
           </div>
 
           <div>
@@ -279,11 +284,7 @@ function LocalForm({ locale }: { locale: Locale }) {
               {...register('location')}
               className={inputClass}
             />
-            {errors.location && (
-              <p id="error-location" role="alert">
-                {errors.location.message}
-              </p>
-            )}
+            <FieldError id="error-location" message={errors.location?.message} />
           </div>
 
           <div>
@@ -303,11 +304,7 @@ function LocalForm({ locale }: { locale: Locale }) {
               <option value="phone">{f.fields.contactPhone}</option>
               <option value="email">{f.fields.contactEmail}</option>
             </select>
-            {errors.contactMethod && (
-              <p id="error-contactMethod" role="alert">
-                {errors.contactMethod.message}
-              </p>
-            )}
+            <FieldError id="error-contactMethod" message={errors.contactMethod?.message} />
           </div>
         </div>
 
@@ -328,15 +325,7 @@ function LocalForm({ locale }: { locale: Locale }) {
             aria-describedby={errors.requirement ? 'error-requirement' : undefined}
             aria-invalid={!!errors.requirement}
           />
-          {errors.requirement && (
-            <p
-              id="error-requirement"
-              role="alert"
-              className="mt-1.5 text-xs font-medium text-[#B51F32]"
-            >
-              {errors.requirement.message}
-            </p>
-          )}
+          <FieldError id="error-requirement" message={errors.requirement?.message} />
         </div>
 
         <div className="mt-6">
@@ -346,25 +335,17 @@ function LocalForm({ locale }: { locale: Locale }) {
               aria-describedby={errors.consent ? 'error-consent' : undefined}
               aria-invalid={!!errors.consent}
               {...register('consent')}
-              className="mt-1 h-4 w-4 shrink-0 accent-[#B51F32]"
+              className="mt-1 h-4 w-4 shrink-0 accent-[#B51F32] transition-transform duration-150 checked:scale-105"
             />
             <span>{f.fields.consent}</span>
           </label>
-          {errors.consent && (
-            <p
-              id="error-consent"
-              role="alert"
-              className="mt-1.5 text-xs font-medium text-[#B51F32]"
-            >
-              {errors.consent.message}
-            </p>
-          )}
+          <FieldError id="error-consent" message={errors.consent?.message} />
         </div>
 
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <button
             type="submit"
-            className="group inline-flex items-center gap-3 bg-[#B51F32] px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-[#FAF8F3] transition-colors hover:bg-[#961828]"
+            className="kbl-btn kbl-btn-primary group inline-flex items-center gap-3 bg-[#B51F32] px-7 py-4 text-xs font-bold uppercase tracking-[0.14em] text-[#FAF8F3]"
           >
             <span>{f.fields.submit}</span>
             <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -372,53 +353,98 @@ function LocalForm({ locale }: { locale: Locale }) {
         </div>
       </form>
 
-      {preparedSummary && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mt-8 border border-[#C5A059] bg-[#E9E4DA]/70 p-6 sm:p-8"
-        >
-          <h2 className="font-display text-2xl font-bold text-[#101827]">{f.result.heading}</h2>
-          <p className="mt-2 text-sm font-semibold text-[#B51F32]">{BUSINESS.demoNotice[locale]}</p>
-          {failed && (
-            <p role="alert">
-              {locale === 'kn'
-                ? 'ಕೆಳಗಿನ ಪಠ್ಯವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ ನಕಲಿಸಿ.'
-                : 'Clipboard unavailable. Select and copy the text below.'}
-            </p>
-          )}
-          <pre
-            tabIndex={0}
-            className="mt-5 overflow-x-auto border border-[#101827]/15 bg-white p-5 font-sans text-sm leading-relaxed text-[#101827] whitespace-pre-wrap"
+      <AnimatePresence initial={false}>
+        {preparedSummary && (
+          <motion.div
+            key="enquiry-summary"
+            role="status"
+            aria-live="polite"
+            initial={reduced ? false : { opacity: 0, y: 12, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: 'auto' }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 8, height: 0 }}
+            transition={reduced ? { duration: 0 } : tileSpring}
+            className="overflow-hidden"
           >
-            {preparedSummary}
-          </pre>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex items-center gap-2 bg-[#101827] px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#FAF8F3] transition-colors hover:bg-[#1e2c44]"
-            >
-              {copied ? <Check className="h-4 w-4 text-[#C5A059]" /> : <Copy className="h-4 w-4" />}
-              <span>{copied ? f.result.copiedButton : f.result.copyButton}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPreparedSummary('');
-                setCopied(false);
-                reset();
-                setValue('service', selected);
-              }}
-              className="inline-flex items-center gap-2 border border-[#101827]/30 px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#101827] transition-colors hover:border-[#101827]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>{f.result.resetButton}</span>
-            </button>
-          </div>
-          <p className="mt-4 text-xs text-[#475569]">{f.result.whatsappNote}</p>
-        </div>
-      )}
+            <div className="mt-8 border border-[#C5A059] bg-[#E9E4DA]/70 p-6 sm:p-8">
+              <div className="flex items-center gap-3">
+                <motion.span
+                  initial={reduced ? false : { scale: 0.7, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={reduced ? { duration: 0 } : controlSpring}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#101827] text-[#C5A059]"
+                  aria-hidden="true"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                </motion.span>
+                <h2 className="font-display text-2xl font-bold text-[#101827]">{f.result.heading}</h2>
+              </div>
+
+              <p className="mt-2 text-sm font-semibold text-[#B51F32]">
+                {BUSINESS.demoNotice[locale]}
+              </p>
+
+              {failed && (
+                <p role="alert" className="mt-2 text-xs font-semibold text-[#B51F32]">
+                  {locale === 'kn'
+                    ? 'ಕೆಳಗಿನ ಪಠ್ಯವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ ನಕಲಿಸಿ.'
+                    : 'Clipboard unavailable. Select and copy the text below.'}
+                </p>
+              )}
+
+              <pre
+                tabIndex={0}
+                className="mt-5 overflow-x-auto border border-[#101827]/15 bg-white p-5 font-sans text-sm leading-relaxed text-[#101827] whitespace-pre-wrap"
+              >
+                {preparedSummary}
+              </pre>
+
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="kbl-btn inline-flex items-center gap-2 bg-[#101827] px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#FAF8F3] transition-colors hover:bg-[#1e2c44]"
+                >
+                  <motion.span
+                    key={copied ? 'copied-icon' : 'copy-icon'}
+                    initial={reduced ? false : { scale: 0.75, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={
+                      reduced
+                        ? { duration: 0 }
+                        : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.expressiveTuple }
+                    }
+                    className="inline-flex"
+                  >
+                    {copied ? (
+                      <Check className="h-4 w-4 text-[#C5A059]" />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                  </motion.span>
+                  <span>{copied ? f.result.copiedButton : f.result.copyButton}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreparedSummary('');
+                    setCopied(false);
+                    fail(false);
+                    reset();
+                    setValue('service', selected);
+                  }}
+                  className="kbl-btn inline-flex items-center gap-2 border border-[#101827]/30 px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#101827] transition-colors hover:border-[#101827]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>{f.result.resetButton}</span>
+                </button>
+              </div>
+
+              <p className="mt-4 text-xs text-[#475569]">{f.result.whatsappNote}</p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

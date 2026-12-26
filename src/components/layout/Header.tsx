@@ -1,14 +1,20 @@
 'use client';
+
 import { useEffect, useState, useRef } from 'react';
 import { motion } from 'motion/react';
-import { useReducedMotion } from '@/lib/motion/useReducedMotion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
 import { BUSINESS, localePath, switchLocalePath, type Locale } from '@/config/business';
 import { SITE_CONTENT } from '@/content/site-content';
 import { SERVICE_DIVISIONS } from '@/content/services';
-import { surfaceSpring } from '@/lib/motion/tokens';
+import {
+  indicatorSpring,
+  MOTION_EASE,
+  surfaceSpring,
+  tileSpring,
+} from '@/lib/motion/tokens';
+import { useReducedMotion } from '@/lib/motion/useReducedMotion';
 import { Photo } from '../motion/RevealImage';
 import { Language } from './Language';
 
@@ -16,22 +22,30 @@ export function Header({ locale }: { locale: Locale }) {
   const path = switchLocalePath(usePathname(), 'en');
   const t = SITE_CONTENT[locale].nav;
   const href = (p: string) => localePath(locale, p);
+
   const [small, compact] = useState(false);
   const [mega, show] = useState(false);
   const [mobile, expand] = useState(false);
   const [directory, list] = useState(false);
   const [preview, select] = useState(0);
+  const [closing, close] = useState(false);
+
   const nav = useRef<HTMLElement>(null);
   const services = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const reduce = useReducedMotion();
+
   const spring = reduce ? { duration: 0 } : surfaceSpring;
+  const pillSpring = reduce ? { duration: 0 } : indicatorSpring;
+
   useEffect(() => {
     show(false);
     expand(false);
     list(false);
+    close(false);
   }, [path]);
+
   useEffect(() => {
     let current = small;
     function scroll() {
@@ -53,6 +67,7 @@ export function Header({ locale }: { locale: Locale }) {
       window.removeEventListener('resize', resize);
     };
   }, [mega, mobile, small]);
+
   useEffect(() => {
     if (!mega) return;
     function dismiss(e: Event) {
@@ -65,20 +80,27 @@ export function Header({ locale }: { locale: Locale }) {
       document.removeEventListener('focusin', dismiss);
     };
   }, [mega]);
+
   useEffect(() => {
     if (!mobile) return;
-    const el = dialog.current!;
-    el.showModal();
-    return () => el.close();
+    const el = dialog.current;
+    if (!el) return;
+    if (!el.open) el.showModal();
+    return () => {
+      if (el.open) el.close();
+    };
   }, [mobile]);
+
   const active = (p: string) => path === p || (p === '/services' && path.startsWith('/services/'));
   const service = SERVICE_DIVISIONS[preview];
+
   const action = (
-    <Link className="primary" href={href('/enquiry')} onClick={() => expand(false)}>
+    <Link className="primary kbl-btn-primary" href={href('/enquiry')} onClick={() => expand(false)}>
       {t.cta}
       <ArrowUpRight size={18} />
     </Link>
   );
+
   const rows = SERVICE_DIVISIONS.map((s, i) => (
     <Link
       key={s.slug}
@@ -97,6 +119,7 @@ export function Header({ locale }: { locale: Locale }) {
       {s.name[locale]}
     </Link>
   ));
+
   const all = (
     <Link
       href={href('/services')}
@@ -109,11 +132,12 @@ export function Header({ locale }: { locale: Locale }) {
       <ArrowUpRight size={17} />
     </Link>
   );
-  const [closing, close] = useState(false);
+
   const dismiss = () => {
     if (reduce) expand(false);
     else close(true);
   };
+
   return (
     <motion.header layoutRoot className="mast" data-small={small}>
       <motion.div
@@ -124,6 +148,8 @@ export function Header({ locale }: { locale: Locale }) {
       >
         <motion.div
           layout={reduce ? false : 'position'}
+          initial={reduce ? false : { opacity: 0.4, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={spring}
           className="brand capsule"
         >
@@ -135,6 +161,7 @@ export function Header({ locale }: { locale: Locale }) {
             </span>
           </Link>
         </motion.div>
+
         <nav
           ref={nav}
           className="central"
@@ -148,8 +175,8 @@ export function Header({ locale }: { locale: Locale }) {
         >
           <motion.div
             className="capsule nav-surface"
-            initial={false}
-            animate={{ borderRadius: mega ? 28 : 34, padding: small ? 4 : 8 }}
+            initial={reduce ? false : { opacity: 0.4, y: -8 }}
+            animate={{ opacity: 1, y: 0, borderRadius: mega ? 28 : 34, padding: small ? 4 : 8 }}
             transition={spring}
           >
             <div className="nav-row">
@@ -157,12 +184,13 @@ export function Header({ locale }: { locale: Locale }) {
                 const lit = active(item.href);
                 const label = (
                   <>
-                    {lit && <motion.i aria-hidden layoutId="active" transition={spring} />}
+                    {lit && <motion.i aria-hidden layoutId="active" transition={pillSpring} />}
                     {item.label}
                   </>
                 );
                 return item.hasMegaMenu ? (
                   <button
+                    type="button"
                     key={item.href}
                     ref={services}
                     aria-current={lit ? 'page' : undefined}
@@ -194,6 +222,7 @@ export function Header({ locale }: { locale: Locale }) {
                 );
               })}
             </div>
+
             <motion.div
               id="directory"
               onKeyDown={(e) => {
@@ -215,14 +244,23 @@ export function Header({ locale }: { locale: Locale }) {
                 className="mega"
                 initial={false}
                 animate={{ opacity: mega ? 1 : 0 }}
-                transition={{ duration: reduce ? 0 : 0.15 }}
+                transition={{ duration: reduce ? 0 : mega ? 0.2 : 0.12 }}
               >
                 <div className="directory">
                   {rows}
                   {all}
                 </div>
                 <div className="preview">
-                  <div key={service.slug}>
+                  <motion.div
+                    key={service.slug}
+                    initial={reduce ? false : { opacity: 0.25, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={
+                      reduce
+                        ? { duration: 0 }
+                        : { duration: 0.2, ease: MOTION_EASE.expressiveTuple }
+                    }
+                  >
                     <Photo sizes="300px" src={service.image} alt={service.imageAlt[locale]} />
                     <h2>{service.name[locale]}</h2>
                     <p>{service.desc[locale]}</p>
@@ -230,20 +268,24 @@ export function Header({ locale }: { locale: Locale }) {
                       {SITE_CONTENT[locale].expertise.exploreLabel}
                       <ArrowUpRight size={17} />
                     </Link>
-                  </div>
+                  </motion.div>
                 </div>
               </motion.div>
             </motion.div>
           </motion.div>
         </nav>
+
         <motion.div
           className="capsule actions"
           layout={reduce ? false : 'position'}
+          initial={reduce ? false : { opacity: 0.4, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={spring}
         >
           <Language locale={locale} />
           {action}
           <button
+            type="button"
             ref={opener}
             aria-expanded={mobile}
             aria-controls="mobile"
@@ -258,6 +300,7 @@ export function Header({ locale }: { locale: Locale }) {
           </button>
         </motion.div>
       </motion.div>
+
       <dialog
         id="mobile"
         ref={dialog}
@@ -270,9 +313,24 @@ export function Header({ locale }: { locale: Locale }) {
         {mobile && (
           <motion.div
             className="mobile-sheet"
-            initial={{ clipPath: 'circle(0% at 90% 5%)' }}
-            animate={{ clipPath: closing ? 'circle(0% at 90% 5%)' : 'circle(150% at 90% 5%)' }}
-            transition={{ duration: reduce ? 0 : closing ? 0.24 : 0.38 }}
+            initial={
+              reduce
+                ? false
+                : { clipPath: 'inset(14px 18px calc(100% - 62px) calc(100% - 62px) round 28px)' }
+            }
+            animate={{
+              clipPath: closing
+                ? 'inset(14px 18px calc(100% - 62px) calc(100% - 62px) round 28px)'
+                : 'inset(0% 0% 0% 0% round 0px)',
+            }}
+            transition={
+              reduce
+                ? { duration: 0 }
+                : {
+                    duration: closing ? 0.24 : 0.38,
+                    ease: MOTION_EASE.expressiveTuple,
+                  }
+            }
             onAnimationComplete={() => {
               if (closing) expand(false);
             }}
@@ -280,24 +338,26 @@ export function Header({ locale }: { locale: Locale }) {
             <div className="mobile-head">
               <img width="44" src="/brand/kbl-emblem.svg" alt="" />
               <Language locale={locale} />
-              <button autoFocus aria-label={t.menuCloseLabel} onClick={dismiss}>
+              <button type="button" autoFocus aria-label={t.menuCloseLabel} onClick={dismiss}>
                 <X />
               </button>
             </div>
+
             <nav>
               {t.items.map((item, i) => (
                 <motion.div
                   key={item.href}
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={reduce ? false : { opacity: 0, y: 10 }}
                   animate={{ opacity: closing ? 0 : 1, y: 0 }}
                   transition={{
-                    duration: reduce ? 0 : 0.16,
-                    delay: reduce || closing ? 0 : i * 0.035,
+                    duration: reduce ? 0 : 0.18,
+                    delay: reduce || closing ? 0 : 0.04 + i * 0.035,
                   }}
                 >
                   {item.hasMegaMenu ? (
                     <>
                       <button
+                        type="button"
                         aria-current={active(item.href) ? 'page' : undefined}
                         aria-expanded={directory}
                         aria-controls="mobile-services"
@@ -307,10 +367,21 @@ export function Header({ locale }: { locale: Locale }) {
                         {item.label}
                         <ChevronDown />
                       </button>
-                      <div hidden={!directory} id="mobile-services" className="directory">
+                      <motion.div
+                        id="mobile-services"
+                        className="directory"
+                        inert={!directory}
+                        initial={false}
+                        animate={{
+                          height: directory ? 'auto' : 0,
+                          opacity: directory ? 1 : 0,
+                        }}
+                        transition={reduce ? { duration: 0 } : tileSpring}
+                        style={{ overflow: 'hidden' }}
+                      >
                         {rows}
                         {all}
-                      </div>
+                      </motion.div>
                     </>
                   ) : (
                     <Link
@@ -325,6 +396,7 @@ export function Header({ locale }: { locale: Locale }) {
                 </motion.div>
               ))}
             </nav>
+
             {action}
             <p>{BUSINESS.tagline[locale]}</p>
             {BUSINESS.phones.map((p) => (

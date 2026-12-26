@@ -1,40 +1,50 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useReducedMotion } from '@/lib/motion/useReducedMotion';
+import React, { useId, useState } from 'react';
 import { motion } from 'motion/react';
 import { Plus } from 'lucide-react';
 import type { FaqEntry } from '@/content/site-content';
-import { MOTION_EASE } from '@/lib/motion/tokens';
+import { controlSpring, MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
+import { useReducedMotion } from '@/lib/motion/useReducedMotion';
 
 export function FaqAccordion({ items }: { items: FaqEntry[] }) {
   const reduce = useReducedMotion();
+  const baseId = useId();
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   return (
     <div className="faq">
       {items.map((item, idx) => {
         const isOpen = openIdx === idx;
-        const panelId = `kbl-faq-panel-${idx}`;
+        const panelId = `${baseId}-panel-${idx}`;
         return (
-          <div key={item.q}>
+          <div key={item.q} data-open={isOpen}>
             <button
               type="button"
               aria-expanded={isOpen}
               aria-controls={panelId}
               onClick={() => setOpenIdx(isOpen ? null : idx)}
-              className="flex w-full items-center justify-between gap-4 py-5 text-left transition-colors hover:text-[#B51F32]"
+              className="group flex w-full items-center justify-between gap-4 py-5 text-left transition-colors hover:text-[#B51F32]"
             >
-              <span className="font-display text-base font-bold text-[#101827] sm:text-[17px]">
+              <span className="font-display text-base font-bold text-[#101827] transition-colors group-hover:text-[#B51F32] sm:text-[17px]">
                 {item.q}
               </span>
+              {/* Keep outer circle stationary so rotated SVG stays strictly within button bounds */}
               <span
                 aria-hidden="true"
-                className={`inline-flex rounded-full h-8 w-8 shrink-0 items-center justify-center border border-[#101827]/20 text-[#795922] transition-transform duration-300 ${
-                  isOpen ? ' border-[#B51F32] text-[#B51F32]' : ''
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border transition-colors duration-200 ${
+                  isOpen
+                    ? 'border-[#B51F32] text-[#B51F32]'
+                    : 'border-[#101827]/20 text-[#795922]'
                 }`}
               >
-                <Plus className={isOpen ? 'h-4 w-4 rotate-45' : 'h-4 w-4'} />
+                <motion.span
+                  animate={{ rotate: isOpen ? 45 : 0 }}
+                  transition={reduce ? { duration: 0 } : controlSpring}
+                  className="inline-flex"
+                >
+                  <Plus className="h-4 w-4" />
+                </motion.span>
               </span>
             </button>
 
@@ -42,11 +52,27 @@ export function FaqAccordion({ items }: { items: FaqEntry[] }) {
               id={panelId}
               initial={false}
               inert={!isOpen}
-              animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
-              transition={{ duration: reduce ? 0 : 0.28, ease: MOTION_EASE.expressiveTuple }}
+              animate={{
+                height: isOpen ? 'auto' : 0,
+                opacity: isOpen ? 1 : 0,
+              }}
+              transition={{
+                duration: reduce ? 0 : MOTION_DURATION.interaction,
+                ease: MOTION_EASE.expressiveTuple,
+              }}
               className="overflow-hidden"
             >
-              <p className="pb-6 pr-10 text-sm leading-relaxed text-[#475569]">{item.a}</p>
+              <motion.p
+                initial={false}
+                animate={{ y: isOpen ? 0 : reduce ? 0 : -4 }}
+                transition={{
+                  duration: reduce ? 0 : 0.22,
+                  ease: MOTION_EASE.expressiveTuple,
+                }}
+                className="pb-6 pr-10 text-sm leading-relaxed text-[#475569]"
+              >
+                {item.a}
+              </motion.p>
             </motion.div>
           </div>
         );

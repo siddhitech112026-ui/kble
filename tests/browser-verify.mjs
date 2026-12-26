@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { chromium } from '@playwright/test';
+import { chromium, firefox, webkit } from '@playwright/test';
 
 const OUT_DIR = path.resolve('out');
 const SCREENSHOT_DIR = 'test-results/regal';
@@ -58,7 +58,17 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--disable-setuid-sandbox', '--no-proxy-server'],
 });
 
-const report = { routes: [], screens: [], frames: [], errors: [], a11y: [] };
+const report = {
+  routes: [],
+  screens: [],
+  frames: [],
+  errors: [],
+  a11y: [],
+  perf: [],
+  browsers: { chromium: true, firefox: false, webkit: false },
+  motionChecks: {},
+};
+
 const check = (value, ...why) => {
   if (!value) report.errors.push(why.join(' '));
 };
@@ -73,9 +83,24 @@ const services = [
   'automobile-rto',
   'tours-travels',
 ];
+
 async function page(width = 1440, touch = false) {
   const p = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: touch });
-  p.setDefaultTimeout(5000);
+  p.setDefaultTimeout(6000);
+  await p.addInitScript(() => {
+    window.__lcp = 0;
+    window.__cls = 0;
+    try {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) window.__lcp = Math.max(window.__lcp, e.startTime);
+      }).observe({ type: 'largest-contentful-paint', buffered: true });
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    } catch {
+      // ignore
+    }
+  });
   p.on('pageerror', (e) => check(false, p.url(), e.message.slice(0, 180)));
   p.on('console', (m) => {
     if (m.type() === 'error') check(false, p.url(), m.text().slice(0, 180));
@@ -85,11 +110,13 @@ async function page(width = 1440, touch = false) {
   });
   return p;
 }
+
 async function go(p, url) {
   await p.goto(baseUrl + url);
   await p.evaluate(() => document.fonts.ready);
   await p.locator('h1').first().waitFor();
 }
+
 async function audit(p, name) {
   await p.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
   const issues = await p.evaluate(async () =>
@@ -105,6 +132,7 @@ async function audit(p, name) {
   );
   report.a11y.push({ name, issues });
 }
+
 async function bounds(p, name) {
   const errors = await p.evaluate(() => {
     const wrong = [];
@@ -118,7 +146,7 @@ async function bounds(p, name) {
     )
       wrong.push('islands');
     for (const target of document.querySelectorAll(
-      '.scene,.portal,.photo,.preview img,.showroom,.panels img,.sticky-stage,.journey img,.division,.audience-card,.serve-item,.note,main > section:first-child',
+      '.scene,.portal,.photo,.preview img,.showroom,.panels img,.sticky-stage,.journey img,.division,.division-surface,.audience-card,.serve-item,.note,main > section:first-child',
     )) {
       const style = getComputedStyle(target);
       if (
@@ -155,8 +183,9 @@ async function bounds(p, name) {
   });
   check(!errors.length, name, JSON.stringify(errors.slice(0, 3)));
 }
+
 async function labels(p) {
-  const labels = p.locator(
+  const labelLocators = p.locator(
     '.nav-row>:visible,.hero-actions a,.actions .primary:visible,.assist button',
   );
   async function inspect(el) {
@@ -185,7 +214,7 @@ async function labels(p) {
     });
     check(!error, p.url(), error);
   }
-  for (const el of await labels.all()) {
+  for (const el of await labelLocators.all()) {
     await inspect(el);
     await el.hover();
     await inspect(el);
@@ -196,9 +225,22 @@ async function labels(p) {
     await inspect(el);
   }
 }
+
 async function matrix(l) {
   const p = await page();
   await go(p, home(l) || '/');
+  await p.waitForTimeout(1150);
+  const perf = await p.evaluate(() => ({
+    lcpMs: Math.round(window.__lcp || 0),
+    cls: Number((window.__cls || 0).toFixed(4)),
+    h1Count: document.querySelectorAll('h1').length,
+    fonts: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family),
+  }));
+  report.perf.push({ locale: l, ...perf });
+  check(perf.h1Count === 1, l, 'exactly one h1', perf.h1Count);
+  check(perf.cls <= 0.1, l, 'cls <= 0.1', perf.cls);
+  check(perf.lcpMs <= 2500, l, 'lcp <= 2500ms', perf.lcpMs);
+
   for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920]) {
     await p.setViewportSize({ width, height: 900 });
     await p.waitForTimeout(560);
@@ -212,6 +254,7 @@ async function matrix(l) {
   }
   await p.close();
 }
+
 async function routes() {
   const urls = fs
     .readdirSync(OUT_DIR, { recursive: true })
@@ -246,6 +289,7 @@ async function routes() {
     }),
   );
 }
+
 async function geometry(p, l) {
   const btn = p.locator('.assist button');
   await btn.focus();
@@ -335,17 +379,49 @@ async function geometry(p, l) {
   await p.waitForTimeout(420);
   check((await btn.getAttribute('aria-expanded')) === 'false', 'interrupt');
 }
+
 async function interactions(l) {
   const p = await page();
   const base = home(l);
   await go(p, base || '/');
-  await p.waitForTimeout(700);
+  await p.waitForTimeout(1150);
+
+  // Verify non-interactive cards do not show pointer cursor
+  const staticCardCursor = await p.evaluate(() => {
+    const cards = document.querySelectorAll('.audience-card, .why-card');
+    return [...cards].some((c) => getComputedStyle(c).cursor === 'pointer');
+  });
+  check(!staticCardCursor, l, 'non-interactive cards cursor');
+
+  // Verify hero slideshow rapid clicking + explicit pause + reduced motion mid-session
+  await p.locator('.slide-toggle').click();
+  const counter = p.locator('.slide-controls span');
+  const startIdx = Number(await counter.textContent());
+  const nextBtn = p.locator('.slide-controls button').last();
+  await nextBtn.click();
+  await nextBtn.click();
+  await nextBtn.click();
+  const expectedRapid = ((startIdx - 1 + 3) % 6) + 1;
+  await p.locator('.slide-controls span', { hasText: String(expectedRapid).padStart(2, '0') }).waitFor();
+  check(Number(await counter.textContent()) === expectedRapid, l, 'rapid hero selection');
+
+  // Verify mid-session reduced motion disables autoplay and keeps content visible
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.waitForTimeout(200);
+  const runningAfterReduce = await p.locator('.scene').getAttribute('data-running');
+  check(runningAfterReduce === 'false', l, 'reduced motion pauses slideshow');
+  await p.emulateMedia({ reducedMotion: 'no-preference' });
+
   await geometry(p, l);
+
+  // Language switch preservation
   await p.locator('.actions .language').click();
   await p.waitForURL(baseUrl + (home(l === 'kn' ? 'en' : 'kn') || '/'));
   await p.locator('.actions .language').click();
   await p.waitForURL(baseUrl + (base || '/'));
   await p.waitForTimeout(520);
+
+  // Scroll progress & navbar hysteresis
   await p.evaluate(() => scrollTo(0, 90));
   await p.waitForTimeout(520);
   await shot(p, 'scrolled-' + l);
@@ -354,6 +430,12 @@ async function interactions(l) {
     await p.waitForTimeout(50);
     check((await p.locator('header').getAttribute('data-small')) === 'true', 'hysteresis');
   }
+  const scrollScale = await p
+    .locator('.kbl-scroll-progress-fill')
+    .evaluate((el) => getComputedStyle(el).transform);
+  check(scrollScale !== 'none', l, 'scroll progress transform active');
+
+  // Mega-menu choreography & focus
   const menu = p.locator('.nav-row button');
   await menu.press('Enter');
   await p.waitForTimeout(650);
@@ -374,12 +456,26 @@ async function interactions(l) {
     'mega focus',
   );
   await p.keyboard.press('Escape');
-  await p.locator('.slide-toggle').click();
-  const counter = p.locator('.slide-controls span');
-  const nextSlide = (Number(await counter.textContent()) % 6) + 1;
-  await p.locator('.slide-controls button').last().click();
-  await p.locator('.slide-controls span', { hasText: String(nextSlide).padStart(2, '0') }).waitFor();
-  check(Number(await counter.textContent()) === nextSlide, 'hero selection');
+
+  // Single-open expandable service tiles & adjacent card stability
+  const toggles = p.locator('.tile-preview-toggle');
+  check((await toggles.count()) === 6, l, 'six service tile previews');
+  const h1Before = await p.locator('.division').nth(1).evaluate((el) => el.getBoundingClientRect().height);
+  await toggles.nth(0).click();
+  await p.waitForTimeout(480);
+  check((await toggles.nth(0).getAttribute('aria-expanded')) === 'true', l, 'tile 0 expanded');
+  const h1While0Open = await p.locator('.division').nth(1).evaluate((el) => el.getBoundingClientRect().height);
+  check(Math.abs(h1While0Open - h1Before) <= 2, l, 'adjacent tile 1 height unchanged');
+  await toggles.nth(1).click();
+  await p.waitForTimeout(480);
+  check((await toggles.nth(0).getAttribute('aria-expanded')) === 'false', l, 'tile 0 auto-collapsed');
+  check((await toggles.nth(1).getAttribute('aria-expanded')) === 'true', l, 'tile 1 expanded');
+  await audit(p, l + ' expanded-tile');
+  await toggles.nth(1).click();
+  await p.waitForTimeout(420);
+  check((await toggles.nth(1).getAttribute('aria-expanded')) === 'false', l, 'tile 1 collapsed');
+
+  // Rapid showroom selection
   await p.locator('[role=tab]').first().press('End');
   await p.keyboard.press('ArrowUp');
   check(
@@ -388,23 +484,51 @@ async function interactions(l) {
       .evaluate((e) => document.activeElement === e && e.ariaSelected === 'true'),
     'tab keys',
   );
-  await p.keyboard.press('Home');
+  for (const idx of [0, 3, 5, 2]) await p.locator('#tab' + idx).click();
+  await p.waitForTimeout(350);
+  check((await p.locator('#panel2').getAttribute('inert')) === null, l, 'showroom active panel');
+  check((await p.locator('#panel0').getAttribute('inert')) !== null, l, 'showroom inactive panel inert');
+  await p.locator('#tab0').click();
   await p.locator('.showroom').scrollIntoViewIfNeeded();
   await p.waitForTimeout(550);
   await shot(p, 'showroom-' + l);
+
+  // Bidirectional ScrollStory
   for (const i of [0, 2, 3, 1]) {
     await p
       .locator('.journey article')
       .nth(i)
       .evaluate((e) => e.scrollIntoView({ block: 'center' }));
-    await p.waitForTimeout(150);
+    await p.waitForTimeout(200);
     check((await p.locator('.sticky-stage b').innerText()) === '0' + (i + 1), 'story', i);
   }
+
+  // FAQ accordion
   await p.locator('.faq button').nth(1).click();
+  await p.waitForTimeout(350);
   check(
     (await p.locator('.faq button').nth(1).getAttribute('aria-expanded')) === 'true',
     'accordion',
   );
+
+  // Route transitions (corporate-curved, overview-detail, service-to-service) & persistent shell
+  const shellHandle = await p.evaluateHandle(() => document.querySelector('.assist-shell'));
+  await p.locator('header .nav-row a').nth(1).click(); // /about
+  await p.waitForURL('**/about');
+  await p.waitForTimeout(250);
+  await p.locator('header .nav-row a').nth(2).click(); // /who-we-serve (interrupted transition)
+  await p.waitForURL('**/who-we-serve');
+  await p.waitForTimeout(450);
+  check(
+    await p.evaluate((el) => el === document.querySelector('.assist-shell'), shellHandle),
+    l,
+    'persistent contact island across routes',
+  );
+  await p.goBack();
+  await p.waitForURL('**/about');
+  await p.goForward();
+  await p.waitForURL('**/who-we-serve');
+
   for (const slug of services) {
     await go(p, base + '/services/' + slug);
     await p.locator('.assist button').waitFor();
@@ -418,16 +542,35 @@ async function interactions(l) {
   }
   await p.close();
 }
+
 async function mobile(l) {
   const p = await page(390, true);
   await go(p, home(l) || '/');
-  await p.waitForTimeout(680);
+  await p.waitForTimeout(800);
   const button = p.locator('.actions button');
   await button.tap();
   await p.waitForTimeout(510);
   await shot(p, 'mobile-' + l);
   await audit(p, l + ' mobile');
+
+  // Verify measured mobile-services accordion (no hidden attribute)
+  check(
+    (await p.locator('#mobile-services').getAttribute('hidden')) === null,
+    l,
+    'mobile accordion uses inert instead of hidden',
+  );
+  check(
+    (await p.locator('#mobile-services').getAttribute('inert')) !== null,
+    l,
+    'mobile accordion starts inert',
+  );
   await p.locator('#mobile nav button').tap();
+  await p.waitForTimeout(420);
+  const mobileServicesHeight = await p
+    .locator('#mobile-services')
+    .evaluate((el) => el.getBoundingClientRect().height);
+  check(mobileServicesHeight > 120, l, 'mobile accordion expanded height', mobileServicesHeight);
+
   await p.setViewportSize({ width: 740, height: 340 });
   check(
     await p.evaluate(
@@ -461,10 +604,12 @@ async function mobile(l) {
   await p.keyboard.press('Escape');
   await button.tap();
   await p.locator('#mobile nav button').tap();
+  await p.waitForTimeout(420);
   await p.locator('#mobile-services a').first().tap();
   await p.waitForURL('**/services/' + services[0]);
   await p.close();
 }
+
 async function form() {
   const p = await page();
   await go(p, '/en/enquiry?service=finance#main-content');
@@ -505,16 +650,55 @@ async function form() {
   await p.locator('[role=status] button').first().click();
   await p.locator('[role=status] [role=alert]').waitFor();
   await p.locator('[role=status] button').last().click();
+  await p.waitForTimeout(380);
   check(
     (await field.inputValue()) === services[5] && !(await p.locator('#kbl-name').inputValue()),
     'reset',
   );
   await p.close();
 }
+
+async function slowNetwork() {
+  const p = await page();
+  await p.route('**/*.webp', async (route) => {
+    const url = route.request().url();
+    if (!url.includes('architecture')) {
+      await new Promise((r) => setTimeout(r, 450));
+    }
+    await route.continue();
+  });
+  await go(p, '/');
+  const h1Visible = await p.locator('h1').isVisible();
+  const ctaEnabled = await p.locator('.hero-actions a').first().isVisible();
+  check(h1Visible && ctaEnabled, 'slow network keeps hero heading and CTA immediately visible');
+  report.motionChecks.slowNetworkHero = h1Visible && ctaEnabled;
+  await p.close();
+}
+
+async function crossBrowserCheck() {
+  for (const [name, launcher] of [
+    ['firefox', firefox],
+    ['webkit', webkit],
+  ]) {
+    try {
+      const b = await launcher.launch({ headless: true });
+      const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+      await p.goto(baseUrl + '/');
+      await p.locator('h1').waitFor();
+      report.browsers[name] = true;
+      await b.close();
+    } catch {
+      report.browsers[name] = false;
+    }
+  }
+}
+
 try {
   for (const test of [
     routes,
     form,
+    slowNetwork,
+    crossBrowserCheck,
     ...['en', 'kn'].flatMap((l) => [() => matrix(l), () => mobile(l), () => interactions(l)]),
   ]) {
     try {

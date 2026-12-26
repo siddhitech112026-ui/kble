@@ -1,0 +1,107 @@
+{
+  "recordings": [
+    {
+      "name": "01-homepage-entrance",
+      "frames": 13,
+      "avgFrameMs": 17.4,
+      "maxFrameMs": 100,
+      "slowFrames": 1
+    },
+    {
+      "name": "02-hero-slideshow",
+      "frames": 12,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    },
+    {
+      "name": "03-button-interactions",
+      "frames": 12,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    },
+    {
+      "name": "08-navbar-consolidation",
+      "frames": 11,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    },
+    {
+      "name": "09-mega-menu",
+      "frames": 10,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    },
+    {
+      "name": "11-dynamic-island",
+      "frames": 14,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    },
+    {
+      "name": "04-service-tile-hover",
+      "frames": 10,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    },
+    {
+      "name": "05-service-tile-expansion",
+      "frames": 13,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    },
+    {
+      "name": "06-service-showroom",
+      "frames": 11,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    },
+    {
+      "name": "07-scroll-story",
+      "frames": 11,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    },
+    {
+      "name": "12-page-transition",
+      "frames": 11,
+      "avgFrameMs": 17.2,
+      "maxFrameMs": 50,
+      "slowFrames": 1
+    },
+    {
+      "name": "14-enquiry-confirmation",
+      "frames": 10,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    },
+    {
+      "name": "13-kannada-interactions",
+      "frames": 11,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    },
+    {
+      "name": "10-mobile-nav",
+      "frames": 11,
+      "avgFrameMs": 16.7,
+      "maxFrameMs": 16.8,
+      "slowFrames": 0
+    }
+  ],
+  "cpu4xThrottled": {
+    "samples": 89,
+    "avgFrameMs": 17.4,
+    "maxFrameMs": 33.4
+  }
+}

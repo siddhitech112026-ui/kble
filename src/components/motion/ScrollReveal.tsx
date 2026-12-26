@@ -1,57 +1,108 @@
 'use client';
 
-import { useReducedMotion } from '@/lib/motion/useReducedMotion';
 import React, { useRef } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { MOTION_DURATION, MOTION_EASE } from '@/lib/motion/tokens';
+import { MOTION_DISTANCE, MOTION_DURATION, MOTION_EASE, MOTION_STAGGER } from '@/lib/motion/tokens';
+import { useIsCompactViewport, useReducedMotion } from '@/lib/motion/useReducedMotion';
+import { ensureGsapRegistered, useIsParentOrchestrated } from '@/lib/motion/orchestration';
 
-gsap.registerPlugin(ScrollTrigger);
+export type ScrollRevealVariant =
+  | 'up'
+  | 'left'
+  | 'right'
+  | 'scale'
+  | 'rise'
+  | 'directional-left'
+  | 'directional-right'
+  | 'mask'
+  | 'group'
+  | 'stagger'
+  | 'editorial'
+  | 'line';
 
 interface ScrollRevealProps {
   children: React.ReactNode;
   className?: string;
   direction?: 'up' | 'left' | 'right' | 'scale';
+  variant?: ScrollRevealVariant;
   delay?: number;
   staggerChildren?: string;
+  orchestrated?: boolean;
+  triggerStart?: string;
 }
 
 export function ScrollReveal({
   children,
   className = '',
   direction = 'up',
+  variant,
   delay = 0,
   staggerChildren,
+  orchestrated,
+  triggerStart = 'top 86%',
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const reducedMotion = useReducedMotion();
+  const compact = useIsCompactViewport();
+  const parentOwned = useIsParentOrchestrated(orchestrated);
+  const mode = variant ?? direction;
 
   useGSAP(
     () => {
       const el = ref.current;
-      if (!el || reducedMotion) return;
+      if (!el || reducedMotion || parentOwned) return;
+
+      ensureGsapRegistered();
 
       const targets = staggerChildren ? el.querySelectorAll(staggerChildren) : el;
       if (staggerChildren && (targets as NodeListOf<Element>).length === 0) return;
 
+      const dist = compact ? MOTION_DISTANCE.subtle : MOTION_DISTANCE.reveal;
       const fromVars: gsap.TweenVars = {
-        duration: MOTION_DURATION.textReveal,
+        duration:
+          mode === 'line'
+            ? MOTION_DURATION.sectionReveal
+            : mode === 'editorial'
+              ? MOTION_DURATION.textReveal
+              : MOTION_DURATION.sectionReveal,
         delay,
-        stagger: staggerChildren ? MOTION_DURATION.stagger : 0,
-        ease: MOTION_EASE.entrance,
-        clearProps: 'transform,opacity',
+        stagger: staggerChildren
+          ? mode === 'editorial'
+            ? MOTION_STAGGER.expressive
+            : MOTION_STAGGER.normal
+          : 0,
+        ease: mode === 'editorial' ? MOTION_EASE.entrance : MOTION_EASE.standard,
+        clearProps: 'transform,clipPath',
         scrollTrigger: {
           trigger: el,
-          start: 'top 86%',
+          start: triggerStart,
           once: true,
         },
       };
 
-      if (direction === 'up') fromVars.y = 26;
-      if (direction === 'left') fromVars.x = -28;
-      if (direction === 'right') fromVars.x = 28;
-      if (direction === 'scale') fromVars.scale = 0.96;
+      if (mode === 'up' || mode === 'rise' || mode === 'group' || mode === 'stagger') {
+        fromVars.y = dist;
+      } else if (mode === 'left' || mode === 'directional-left') {
+        fromVars.x = compact ? 0 : -dist;
+        if (compact) fromVars.y = dist;
+      } else if (mode === 'right' || mode === 'directional-right') {
+        fromVars.x = compact ? 0 : dist;
+        if (compact) fromVars.y = dist;
+      } else if (mode === 'scale') {
+        fromVars.scale = 0.965;
+      } else if (mode === 'editorial') {
+        fromVars.y = dist;
+        fromVars.scale = 0.985;
+      } else if (mode === 'mask') {
+        fromVars.clipPath = compact
+          ? undefined
+          : 'inset(0% 0% 100% 0%)';
+        fromVars.y = compact ? dist : 10;
+      } else if (mode === 'line') {
+        fromVars.scaleX = 0;
+        fromVars.transformOrigin = 'left center';
+      }
 
       const anim = gsap.from(targets, fromVars);
       return () => anim.kill();
@@ -59,12 +110,12 @@ export function ScrollReveal({
     {
       scope: ref,
       revertOnUpdate: true,
-      dependencies: [delay, direction, reducedMotion, staggerChildren],
+      dependencies: [delay, mode, reducedMotion, compact, staggerChildren, parentOwned, triggerStart],
     },
   );
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} data-choreo={parentOwned ? 'body' : undefined} className={className}>
       {children}
     </div>
   );

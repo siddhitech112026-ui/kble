@@ -13,11 +13,17 @@ export const BUSINESS = {
     en: 'Multiple Services. One Trusted Destination.',
     kn: 'ಹಲವು ಸೇವೆಗಳು. ಒಂದೇ ವಿಶ್ವಾಸಾರ್ಹ ತಾಣ.',
   },
+  mapsUrl: 'https://maps.google.com/maps?q=13.001480102539062%2C77.48374938964844&z=17&hl=en',
+  address: {
+    en: 'Ramaswamy Badavane Andrahalli, Near Govt. School, Bengaluru - 91.',
+    kn: 'ರಾಮಸ್ವಾಮಿ ಬಡಾವಣೆ, ಅಂದ್ರಹಳ್ಳಿ, ಸರ್ಕಾರಿ ಶಾಲೆಯ ಹತ್ತಿರ, ಬೆಂಗಳೂರು - 91.',
+  },
   phones: [
     { display: '+91 88844 40562', href: 'tel:+918884440562' },
     { display: '+91 88844 40572', href: 'tel:+918884440572' },
     { display: '+91 96867 62491', href: 'tel:+919686762491' },
   ],
+  email: 'nagarajgowda795@gmail.com',
   whatsappConfigured: false,
   demoNotice: {
     en: 'Your enquiry has been prepared for this demonstration. No information has been sent to the enterprise.',

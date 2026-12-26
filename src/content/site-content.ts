@@ -1,4 +1,4 @@
-import type { Locale } from '@/config/business';
+import { BUSINESS, type Locale } from '@/config/business';
 
 export interface NavItem {
   label: string;
@@ -143,7 +143,7 @@ export interface SiteContent {
     titleStart: string;
     titleAccent: string;
     body: string;
-    directCallLabel: string;
+    directContactLabel: string;
     enquiryCta: string;
     whatsappPending: string;
   };
@@ -510,7 +510,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         },
         {
           q: 'How can I contact the enterprise to discuss a requirement?',
-          a: 'You can call +91 88844 40562, +91 88844 40572, or +91 96867 62491 directly, or use the Request an Enquiry page to prepare a structured requirement message.',
+          a: `Call ${BUSINESS.phones.map((p) => p.display).join(', ')} or email ${BUSINESS.email}. You can also prepare a message on the enquiry page.`,
         },
         {
           q: 'Do you list available properties or used vehicles on this website?',
@@ -554,8 +554,8 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       eyebrow: 'GET IN TOUCH',
       titleStart: 'Let’s discuss',
       titleAccent: 'what you need.',
-      body: 'Call any of our confirmed numbers directly or prepare a local enquiry summary ready to share during your conversation.',
-      directCallLabel: 'Confirmed phone lines',
+      body: 'Call or email us directly, or prepare an enquiry summary on your device.',
+      directContactLabel: 'Contact details',
       enquiryCta: 'Open full enquiry form',
       whatsappPending: 'Direct WhatsApp click-to-chat will be enabled once the primary WhatsApp number is confirmed by the owner.',
     },
@@ -608,7 +608,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         mobile: 'Mobile number',
         mobilePlaceholder: '10-digit mobile number',
         email: 'Email address (optional)',
-        emailPlaceholder: 'you@example.com',
+        emailPlaceholder: 'Your email address',
         service: 'Service division',
         servicePlaceholder: 'Select a service',
         multipleServicesOption: 'Multiple services',
@@ -666,7 +666,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       collapsedLabel: 'How can we help?',
       closeLabel: 'Close contact assistant',
       heading: 'KBL Customer Assist',
-      subheading: 'Call KBL directly or prepare a requirement enquiry.',
+      subheading: 'Call or email KBL, or prepare an enquiry.',
       callPrefix: 'Call',
       enquiryAction: 'Request assistance',
       serviceEnquiryPrefix: 'Enquire about',
@@ -884,7 +884,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       titleAccent: 'ತಿಳಿದುಕೊಳ್ಳಬೇಕಾದದ್ದು.',
       items: [
         { q: 'ಕಾಲಭೈರವೇಶ್ವರ ಎಂಟರ್‌ಪ್ರೈಸಸ್ ಯಾವ ಸೇವಾ ವಿಭಾಗಗಳನ್ನು ನೀಡುತ್ತದೆ?', a: 'ರಿಯಲ್ ಎಸ್ಟೇಟ್ ಮತ್ತು ಆಸ್ತಿ, ನೋಂದಣಿ ಮತ್ತು ದಾಖಲಾತಿ, ನಿರ್ಮಾಣ ಮತ್ತು ಯೋಜನೆ, ಸಾಲ ಮತ್ತು ಹಣಕಾಸು ಸಹಾಯ, ವಾಹನ ಮತ್ತು RTO ಸೇವೆಗಳು ಹಾಗೂ ಪ್ರವಾಸ ಮತ್ತು ಪ್ರಯಾಣ.' },
-        { q: 'ಅಗತ್ಯವನ್ನು ಚರ್ಚಿಸಲು ನಾನು ಸಂಸ್ಥೆಯನ್ನು ಹೇಗೆ ಸಂಪರ್ಕಿಸಬಹುದು?', a: '+91 88844 40562, +91 88844 40572, ಅಥವಾ +91 96867 62491 ಗೆ ಕರೆ ಮಾಡಿ ಅಥವಾ ವಿಚಾರಣೆ ಪುಟದಲ್ಲಿ ಸಂದೇಶವನ್ನು ಸಿದ್ಧಪಡಿಸಿ.' },
+        { q: 'ಅಗತ್ಯವನ್ನು ಚರ್ಚಿಸಲು ನಾನು ಸಂಸ್ಥೆಯನ್ನು ಹೇಗೆ ಸಂಪರ್ಕಿಸಬಹುದು?', a: `${BUSINESS.phones.map((p) => p.display).join(', ')} ಗೆ ಕರೆ ಮಾಡಿ ಅಥವಾ ${BUSINESS.email} ಗೆ ಇಮೇಲ್ ಕಳುಹಿಸಿ. ವಿಚಾರಣೆ ಪುಟದಲ್ಲಿಯೂ ಸಂದೇಶವನ್ನು ಸಿದ್ಧಪಡಿಸಬಹುದು.` },
         { q: 'ಈ ಜಾಲತಾಣದಲ್ಲಿ ಆಸ್ತಿ ಅಥವಾ ವಾಹನಗಳ ಮಾರಾಟ ಪಟ್ಟಿ ಇದೆಯೇ?', a: 'ಇಲ್ಲ. ಇದು ಕಾರ್ಪೊರೇಟ್ ಸೇವಾ ಪರಿಚಯ ತಾಣವಾಗಿದೆ, ಮಾರುಕಟ್ಟೆ ಪಟ್ಟಿಯಲ್ಲ. ಸೂಕ್ತ ಆಯ್ಕೆಗಳಿಗಾಗಿ ನೇರವಾಗಿ ಸಂಪರ್ಕಿಸಿ.' },
         { q: 'ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಸೇವೆಗಳ ಬಗ್ಗೆ ಒಟ್ಟಿಗೆ ವಿಚಾರಿಸಬಹುದೇ?', a: 'ಹೌದು. ವಿಚಾರಣಾ ಫಾರ್ಮ್‌ನಲ್ಲಿ "ಹಲವು ಸೇವೆಗಳು" ಆಯ್ಕೆಮಾಡುವ ಮೂಲಕ ನಿಮ್ಮ ಎಲ್ಲಾ ಅಗತ್ಯಗಳನ್ನು ಒಟ್ಟಿಗೆ ತಿಳಿಸಬಹುದು.' },
         { q: 'ದಾಖಲಾತಿ ಸಹಾಯದಲ್ಲಿ ಸರ್ಕಾರಿ ಅನುಮೋದನೆಯ ಖಾತರಿ ಇರುತ್ತದೆಯೇ?', a: 'ಇಲ್ಲ. ದಾಖಲೆಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಲು ಮತ್ತು ಮಾರ್ಗದರ್ಶನ ಪಡೆಯಲು ಸಹಾಯ ಮಾಡಲಾಗುತ್ತದೆ; ಅಧಿಕೃತ ಅನುಮೋದನೆಗಳು ಸಂಬಂಧಿತ ಪ್ರಾಧಿಕಾರಕ್ಕೆ ಒಳಪಟ್ಟಿರುತ್ತವೆ.' },
@@ -897,8 +897,8 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       eyebrow: 'ಸಂಪರ್ಕಿಸಿ',
       titleStart: 'ನಿಮ್ಮ ಅಗತ್ಯದ ಬಗ್ಗೆ',
       titleAccent: 'ಮಾತನಾಡೋಣ.',
-      body: 'ದೃಢೀಕೃತ ದೂರವಾಣಿ ಸಂಖ್ಯೆಗಳಿಗೆ ನೇರವಾಗಿ ಕರೆ ಮಾಡಿ ಅಥವಾ ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿಯೇ ವಿಚಾರಣಾ ಸಾರಾಂಶವನ್ನು ಸಿದ್ಧಪಡಿಸಿ.',
-      directCallLabel: 'ದೃಢೀಕೃತ ದೂರವಾಣಿ ಸಂಖ್ಯೆಗಳು',
+      body: 'ನಮಗೆ ಕರೆ ಮಾಡಿ, ಇಮೇಲ್ ಕಳುಹಿಸಿ ಅಥವಾ ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿಯೇ ವಿಚಾರಣಾ ಸಾರಾಂಶವನ್ನು ಸಿದ್ಧಪಡಿಸಿ.',
+      directContactLabel: 'ಸಂಪರ್ಕ ವಿವರಗಳು',
       enquiryCta: 'ಪೂರ್ಣ ವಿಚಾರಣಾ ಫಾರ್ಮ್ ತೆರೆಯಿರಿ',
       whatsappPending: 'ಮಾಲೀಕರಿಂದ WhatsApp ಸಂಖ್ಯೆ ದೃಢೀಕೃತವಾದ ನಂತರ ನೇರ WhatsApp ಚಾಟ್ ಲಭ್ಯವಾಗುತ್ತದೆ.',
     },
@@ -951,7 +951,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         mobile: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ',
         mobilePlaceholder: '10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ',
         email: 'ಇಮೇಲ್ ವಿಳಾಸ (ಐಚ್ಛಿಕ)',
-        emailPlaceholder: 'you@example.com',
+        emailPlaceholder: 'ನಿಮ್ಮ ಇಮೇಲ್ ವಿಳಾಸ',
         service: 'ಸೇವಾ ವಿಭಾಗ',
         servicePlaceholder: 'ಸೇವೆ ಆಯ್ಕೆಮಾಡಿ',
         multipleServicesOption: 'ಹಲವು ಸೇವೆಗಳು',
@@ -997,7 +997,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       collapsedLabel: 'ಸಹಾಯ ಬೇಕೇ?',
       closeLabel: 'ಸಂಪರ್ಕ ಸಹಾಯಕವನ್ನು ಮುಚ್ಚಿ',
       heading: 'KBL ಗ್ರಾಹಕ ಸಹಾಯ',
-      subheading: 'KBL ಗೆ ನೇರವಾಗಿ ಕರೆ ಮಾಡಿ ಅಥವಾ ವಿಚಾರಣೆ ಸಿದ್ಧಪಡಿಸಿ.',
+      subheading: 'KBL ಗೆ ಕರೆ ಮಾಡಿ, ಇಮೇಲ್ ಕಳುಹಿಸಿ ಅಥವಾ ವಿಚಾರಣೆ ಸಿದ್ಧಪಡಿಸಿ.',
       callPrefix: 'ಕರೆ ಮಾಡಿ',
       enquiryAction: 'ಸಹಾಯ ಕೋರಿ',
       serviceEnquiryPrefix: 'ವಿಚಾರಿಸಿ:',

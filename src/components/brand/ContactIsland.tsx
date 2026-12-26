@@ -1,14 +1,15 @@
 'use client';
+
 import { useLayoutEffect, useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { useReducedMotion } from '@/lib/motion/useReducedMotion';
 import { ArrowUpRight, ChevronUp, Phone } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { BUSINESS, localePath, resolveServiceSlug, type Locale } from '@/config/business';
 import { SERVICE_DIVISIONS } from '@/content/services';
 import { SITE_CONTENT } from '@/content/site-content';
-import { surfaceSpring } from '@/lib/motion/tokens';
+import { controlSpring, MOTION_EASE, surfaceSpring } from '@/lib/motion/tokens';
+import { useReducedMotion } from '@/lib/motion/useReducedMotion';
 
 export function ContactIsland({ locale }: { locale: Locale }) {
   const path = usePathname();
@@ -22,10 +23,11 @@ export function ContactIsland({ locale }: { locale: Locale }) {
   const panel = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const [size, measure] = useState({ small: 260, large: 364, bar: 58, body: 0 });
+
   useLayoutEffect(() => {
-    const button = toggle.current!,
-      body = panel.current!,
-      label = button.querySelector('span')!;
+    const button = toggle.current!;
+    const body = panel.current!;
+    const label = button.querySelector('span')!;
     function update() {
       const large = body.offsetWidth;
       measure({
@@ -36,15 +38,17 @@ export function ContactIsland({ locale }: { locale: Locale }) {
       });
     }
     const observer = new ResizeObserver(update);
-    // The button follows the shell width. Observe only intrinsic content to avoid frame-by-frame feedback.
+    // Observe only intrinsic content so shell animation never causes frame-by-frame feedback.
     [body, label].forEach((el) => observer.observe(el));
     update();
     return () => observer.disconnect();
   }, []);
+
   useEffect(() => {
     setOpen(false);
     select(undefined);
   }, [path]);
+
   useEffect(() => {
     if (!open) return;
     function outside(e: Event) {
@@ -65,6 +69,22 @@ export function ContactIsland({ locale }: { locale: Locale }) {
       document.removeEventListener('keydown', escape);
     };
   }, [open]);
+
+  const itemMotion = (delayIndex: number) => ({
+    initial: false as const,
+    animate: {
+      opacity: open ? 1 : 0,
+      y: open ? 0 : reduce ? 0 : 6,
+    },
+    transition: reduce
+      ? { duration: 0 }
+      : {
+          duration: open ? 0.2 : 0.06,
+          delay: open ? 0.09 + delayIndex * 0.025 : 0,
+          ease: MOTION_EASE.expressiveTuple,
+        },
+  });
+
   return (
     <aside className="assist" aria-label={t.heading}>
       <motion.div
@@ -79,6 +99,7 @@ export function ContactIsland({ locale }: { locale: Locale }) {
         transition={reduce ? { duration: 0 } : surfaceSpring}
       >
         <button
+          type="button"
           ref={toggle}
           aria-expanded={open}
           aria-controls="help-actions"
@@ -87,8 +108,16 @@ export function ContactIsland({ locale }: { locale: Locale }) {
         >
           <img src="/brand/kbl-emblem.svg" width="35" height="35" alt="" />
           <span>{t.collapsedLabel}</span>
-          <ChevronUp size={24} />
+          <motion.div
+            aria-hidden="true"
+            animate={{ rotate: open ? 180 : 0 }}
+            transition={reduce ? { duration: 0 } : controlSpring}
+            className="inline-flex items-center justify-center"
+          >
+            <ChevronUp size={24} />
+          </motion.div>
         </button>
+
         <motion.div
           id="help-actions"
           ref={panel}
@@ -96,38 +125,47 @@ export function ContactIsland({ locale }: { locale: Locale }) {
           initial={false}
           animate={{ opacity: open ? 1 : 0, y: open ? 0 : 6 }}
           transition={
-            reduce ? { duration: 0 } : { duration: open ? 0.18 : 0.07, delay: open ? 0.14 : 0 }
+            reduce ? { duration: 0 } : { duration: open ? 0.18 : 0.07, delay: open ? 0.1 : 0 }
           }
         >
-          <h2>{t.heading}</h2>
-          <p>{t.subheading}</p>
-          {BUSINESS.phones.map((phone) => (
-            <a key={phone.href} href={phone.href}>
+          <motion.div {...itemMotion(0)}>
+            <h2>{t.heading}</h2>
+            <p>{t.subheading}</p>
+          </motion.div>
+
+          {BUSINESS.phones.map((phone, i) => (
+            <motion.a key={phone.href} href={phone.href} {...itemMotion(i + 1)}>
               <Phone size={16} />
               {t.callPrefix} {phone.display}
               <ArrowUpRight size={16} />
-            </a>
+            </motion.a>
           ))}
-          <select
-            aria-label={SITE_CONTENT[locale].enquiryPage.fields.service}
-            value={active || ''}
-            onChange={(e) => select(e.target.value)}
-          >
-            <option value="">{SITE_CONTENT[locale].enquiryPage.fields.servicePlaceholder}</option>
-            {SERVICE_DIVISIONS.map((s) => (
-              <option value={s.slug} key={s.slug}>
-                {s.short[locale]}
-              </option>
-            ))}
-          </select>
-          <Link
-            className="primary"
-            onClick={() => setOpen(false)}
-            href={localePath(locale, '/enquiry') + (service ? '?service=' + service.slug : '')}
-          >
-            {service ? t.serviceEnquiryPrefix + ' ' + service.short[locale] : t.enquiryAction}
-            <ArrowUpRight size={18} />
-          </Link>
+
+          <motion.div {...itemMotion(4)}>
+            <select
+              aria-label={SITE_CONTENT[locale].enquiryPage.fields.service}
+              value={active || ''}
+              onChange={(e) => select(e.target.value)}
+            >
+              <option value="">{SITE_CONTENT[locale].enquiryPage.fields.servicePlaceholder}</option>
+              {SERVICE_DIVISIONS.map((s) => (
+                <option value={s.slug} key={s.slug}>
+                  {s.short[locale]}
+                </option>
+              ))}
+            </select>
+          </motion.div>
+
+          <motion.div {...itemMotion(5)}>
+            <Link
+              className="primary kbl-btn-primary"
+              onClick={() => setOpen(false)}
+              href={localePath(locale, '/enquiry') + (service ? '?service=' + service.slug : '')}
+            >
+              {service ? t.serviceEnquiryPrefix + ' ' + service.short[locale] : t.enquiryAction}
+              <ArrowUpRight size={18} />
+            </Link>
+          </motion.div>
         </motion.div>
       </motion.div>
     </aside>

@@ -1,7 +1,12 @@
 'use client';
+
 import { useRef, useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import type { StoryChapter } from '@/content/site-content';
+import { MOTION_EASE } from '@/lib/motion/tokens';
+import { useReducedMotion } from '@/lib/motion/useReducedMotion';
 import { Photo } from './RevealImage';
+
 export function ScrollStory({
   chapters,
   footnote,
@@ -11,10 +16,13 @@ export function ScrollStory({
 }) {
   const [current, set] = useState(0);
   const root = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+
   useEffect(() => {
-    const items = Array.from(root.current!.querySelectorAll('article'));
-    let frame = 0,
-      previous = -1;
+    const items = Array.from(root.current?.querySelectorAll('article') ?? []);
+    let frame = 0;
+    let previous = -1;
+
     function measure() {
       frame = 0;
       const next = items.reduce(
@@ -26,21 +34,25 @@ export function ScrollStory({
         set(next);
       }
     }
+
     function queue() {
       if (!frame) frame = requestAnimationFrame(measure);
     }
+
     const observer = new ResizeObserver(queue);
     observer.observe(document.body);
     window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', queue);
+    window.addEventListener('resize', queue, { passive: true });
     measure();
+
     return () => {
       observer.disconnect();
-      cancelAnimationFrame(frame);
+      if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', queue);
       window.removeEventListener('resize', queue);
     };
-  }, []);
+  }, [chapters]);
+
   return (
     <>
       <div ref={root} className="journey">
@@ -58,7 +70,16 @@ export function ScrollStory({
               strokeDashoffset={3 - current}
             />
           </svg>
-          <b key={current}>0{current + 1}</b>
+          <motion.b
+            key={current}
+            initial={reduced ? false : { opacity: 0.4, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={
+              reduced ? { duration: 0 } : { duration: 0.24, ease: MOTION_EASE.expressiveTuple }
+            }
+          >
+            0{current + 1}
+          </motion.b>
         </div>
         <div>
           {chapters.map((c, i) => (
