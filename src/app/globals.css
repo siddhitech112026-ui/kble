@@ -80,7 +80,7 @@ button svg {
 .mobile-head button,
 .actions button,
 .arrows button,
-.slide-controls button {
+.scene button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -543,17 +543,52 @@ body:has(form :is(input, textarea, select):focus) .assist {
   background: var(--navy);
 }
 .scene img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 73% center;
-  animation: picture 0.65s var(--ease);
+  opacity: 0;
+}
+.scene img[data-previous='true'] {
+  /* Keep an opaque backing photo until the incoming fade finishes. */
+  transition: opacity 0s 900ms;
+}
+.scene img[aria-hidden='false'] {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 900ms ease-in-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene img[aria-hidden='false'],
+  .scene img[data-previous='true'] {
+    animation: hero-zoom 7s linear both paused;
+  }
+  .scene[data-running='true'] img[aria-hidden='false'] {
+    animation-play-state: running;
+  }
+}
+@keyframes hero-zoom {
+  to {
+    transform: scale(1.045);
+  }
 }
 .scene:after {
+  z-index: 2;
+  pointer-events: none;
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(0deg, #090f1ad9, transparent 33%, transparent 78%, #090f1a80);
+}
+.scene .slide-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 3;
+  color: white;
+  background: #090f1a99;
 }
 .slide-controls {
   position: absolute;
@@ -563,12 +598,12 @@ body:has(form :is(input, textarea, select):focus) .assist {
   display: flex;
   align-items: center;
   gap: 12px;
-  z-index: 1;
+  z-index: 3;
   font-size: 13px;
   color: #eee;
   font-variant-numeric: tabular-nums;
 }
-.slide-controls button,
+.scene button,
 .arrows button {
   border: 1px solid #ffffff80;
   width: 46px;
@@ -593,13 +628,12 @@ body:has(form :is(input, textarea, select):focus) .assist {
   background: #ffffff55;
   height: 2px;
 }
-.slide-controls i:before {
+.slide-controls i b {
   display: block;
-  content: '';
-  width: var(--progress);
   height: 100%;
   background: #f2c675;
-  transition: width 0.35s;
+  transform-origin: left;
+  transform: scaleX(0);
 }
 .wave {
   position: absolute;
@@ -861,6 +895,68 @@ footer {
 }
 .division .photo {
   border-radius: calc(var(--panel) - 10px);
+}
+.explore-service {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 7px 7px 7px 22px;
+  border-radius: var(--pill);
+  background: var(--navy);
+  color: var(--ivory);
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 4px 10px #1018271c;
+  transition:
+    background-color 0.2s,
+    box-shadow 0.24s,
+    transform 0.28s var(--ease);
+}
+.explore-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--deep);
+  transition:
+    transform 0.3s var(--ease),
+    background-color 0.2s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .explore-service:hover {
+    background: var(--red);
+    box-shadow: 0 7px 15px #10182726;
+    transform: translateY(-2px);
+  }
+  .explore-service:hover .explore-icon {
+    transform: rotate(45deg);
+    background: var(--ivory);
+  }
+}
+.explore-service:active {
+  background: #90182a;
+  box-shadow:
+    0 0 0 4px #c5a05966,
+    inset 0 2px 5px #090f1a35;
+  transition-duration: 65ms;
+}
+.explore-service:active .explore-icon {
+  background: var(--gold);
+  transition-duration: 65ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .explore-service:active {
+    transform: translateY(1px) scale(0.97);
+  }
+  .explore-service:active .explore-icon {
+    transform: rotate(45deg) scale(0.9);
+  }
 }
 .division li {
   font-size: 13px;
@@ -1216,7 +1312,7 @@ footer {
     background: #93182b;
   }
   .nav-row > *:hover,
-  .slide-controls button:hover,
+  .scene button:hover,
   .arrows button:hover,
   .hero-actions a:last-child:hover,
   #help-actions a:not(.primary):hover {
@@ -1230,17 +1326,11 @@ footer {
   .kbl-underline-link:hover {
     color: var(--red);
   }
-  a:hover .lucide-arrow-up-right {
+  a:not(.explore-service):hover .lucide-arrow-up-right {
     transform: translate(2px, -2px);
   }
   .photo:hover img {
     transform: scale(1.045);
-  }
-}
-@keyframes picture {
-  from {
-    transform: scale(1.04);
-    opacity: 0.65;
   }
 }
 @keyframes enter {

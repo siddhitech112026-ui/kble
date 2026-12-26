@@ -157,11 +157,13 @@ export function HomeView({ locale }: { locale: Locale }) {
                   <div className="mt-6 border-t border-[#101827]/10 pt-4">
                     <AnimatedLink
                       href={localePath(locale, `/services/${service.slug}`)}
-                      underline
-                      className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#101827] transition-colors group-hover:text-[#B51F32]"
+                      className="explore-service"
+                      aria-label={content.expertise.exploreLabel + ' — ' + service.name[locale]}
                     >
                       <span>{content.expertise.exploreLabel}</span>
-                      <ArrowUpRight className="h-4 w-4 text-[#795922] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      <span className="explore-icon" aria-hidden="true">
+                        <ArrowUpRight size={18} strokeWidth={2.25} />
+                      </span>
                     </AnimatedLink>
                   </div>
                 </div>

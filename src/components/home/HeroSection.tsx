@@ -1,15 +1,88 @@
 'use client';
-import { useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, ArrowDown } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ArrowDown, Pause, Play } from 'lucide-react';
 import { localePath, type Locale } from '@/config/business';
 import { SITE_CONTENT } from '@/content/site-content';
 import { SERVICE_DIVISIONS } from '@/content/services';
 import { Photo } from '../motion/RevealImage';
 import Link from 'next/link';
 
+import { useReducedMotion } from '@/lib/motion/useReducedMotion';
+
+const count = SERVICE_DIVISIONS.length;
+const interval = 3000;
+
 export function HeroSection({ locale }: { locale: Locale }) {
   const { hero: t, showroom } = SITE_CONTENT[locale];
-  const [slide, set] = useState(0);
+  const scene = useRef<HTMLDivElement>(null);
+  const fill = useRef<HTMLElement>(null);
+  const countdown = useRef<Animation | null>(null);
+  const reduced = useReducedMotion();
+  const [play, setPlay] = useState<boolean>();
+  const [visible, setVisible] = useState(false);
+  const [previous, setPrevious] = useState<number>();
+  const [slide, setSlide] = useState(0);
+  const [requested, requestSlide] = useState(0);
+  const playing = play ?? !reduced;
+  const running = playing && visible;
+
+  useEffect(() => {
+    let inView = false;
+    const update = () => setVisible(inView && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      update();
+    });
+    observer.observe(scene.current!);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
+
+  // The fill itself is the clock, so pausing preserves the remaining time.
+  useEffect(() => {
+    const animation = fill.current!.animate(
+      [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+      { duration: interval, fill: 'forwards' },
+    );
+    countdown.current = animation;
+    animation.onfinish = () => requestSlide((slide + 1) % count);
+    return () => {
+      animation.onfinish = null;
+      animation.cancel();
+    };
+  }, [slide]);
+
+  useEffect(() => {
+    const animation = countdown.current!;
+    if (running && requested === slide) animation.play();
+    else animation.pause();
+  }, [running, requested, slide]);
+
+  useEffect(() => {
+    if (requested === slide) return;
+    const photo = scene.current!.querySelectorAll('img')[requested];
+    let cancelled = false;
+    photo.decode().then(
+      () => {
+        if (!cancelled) {
+          setPrevious(slide);
+          setSlide(requested);
+        }
+      },
+      () => {
+        if (!cancelled) requestSlide(slide);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [requested, slide]);
+
+  const pauseLabel = locale === 'kn' ? 'ಸ್ಲೈಡ್ ಪ್ರದರ್ಶನವನ್ನು ವಿರಾಮಗೊಳಿಸಿ' : 'Pause slideshow';
+  const playLabel = locale === 'kn' ? 'ಸ್ಲೈಡ್ ಪ್ರದರ್ಶನವನ್ನು ಪ್ರಾರಂಭಿಸಿ' : 'Play slideshow';
   const s = SERVICE_DIVISIONS[slide];
   return (
     <section className="hero">
@@ -37,22 +110,41 @@ export function HeroSection({ locale }: { locale: Locale }) {
         </a>
       </div>
       <div className="portal">
-        <div className="scene">
-          <Photo
-            key={slide}
-            src={s.image}
-            alt={s.imageAlt[locale]}
-            loading="eager"
-            fetchPriority="high"
-          />
+        <div className="scene" ref={scene} data-running={running}>
+          {SERVICE_DIVISIONS.map((division, index) => (
+            <Photo
+              key={division.image}
+              src={division.image}
+              alt={division.imageAlt[locale]}
+              aria-hidden={index !== slide}
+              data-previous={index === previous}
+              loading="eager"
+              fetchPriority={index === 0 ? 'high' : 'low'}
+            />
+          ))}
+          <button
+            className="slide-toggle"
+            aria-label={playing ? pauseLabel : playLabel}
+            onClick={() => setPlay(!playing)}
+          >
+            {playing ? <Pause size={17} /> : <Play size={17} />}
+          </button>
           <div className="slide-controls">
-            <button aria-label={showroom.previousLabel} onClick={() => set((slide + 5) % 6)}>
+            <button
+              aria-label={showroom.previousLabel}
+              onClick={() => requestSlide((requested + count - 1) % count)}
+            >
               <ArrowLeft size={19} />
             </button>
-            <span aria-live="polite">{s.index}</span>
-            <i style={{ '--progress': ((slide + 1) / 6) * 100 + '%' } as React.CSSProperties} />
-            06
-            <button aria-label={showroom.nextLabel} onClick={() => set((slide + 1) % 6)}>
+            <span aria-live={running ? 'off' : 'polite'}>{s.index}</span>
+            <i aria-hidden="true">
+              <b key={slide} ref={fill} />
+            </i>
+            {String(count).padStart(2, '0')}
+            <button
+              aria-label={showroom.nextLabel}
+              onClick={() => requestSlide((requested + 1) % count)}
+            >
               <ArrowRight size={19} />
             </button>
           </div>

@@ -374,8 +374,12 @@ async function interactions(l) {
     'mega focus',
   );
   await p.keyboard.press('Escape');
+  await p.locator('.slide-toggle').click();
+  const counter = p.locator('.slide-controls span');
+  const nextSlide = (Number(await counter.textContent()) % 6) + 1;
   await p.locator('.slide-controls button').last().click();
-  check((await p.locator('.slide-controls span').textContent()) === '02', 'hero selection');
+  await p.locator('.slide-controls span', { hasText: String(nextSlide).padStart(2, '0') }).waitFor();
+  check(Number(await counter.textContent()) === nextSlide, 'hero selection');
   await p.locator('[role=tab]').first().press('End');
   await p.keyboard.press('ArrowUp');
   check(
